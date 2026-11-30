@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VocabGo" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F3F1EC" id="meta-theme-color" />
+  <title>VocabGo — 北歐暖石單字庫・Google 雲端同步・iPhone App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'Noto Serif TC', 'serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            stonewall: {
+              50: '#F8F7F4',
+              100: '#F3F1EC',
+              200: '#EAE7DF',
+              300: '#E2DDD3',
+              400: '#CEC8BC',
+              500: '#8A908B',
+              600: '#5C635E',
+              700: '#3D443F',
+              800: '#272B28',
+              900: '#1E2420',
+              950: '#161917',
+            },
+            forest: {
+              50: '#F1F5F2',
+              100: '#E5EDE8',
+              200: '#C8D8CE',
+              300: '#9EB8A9',
+              400: '#6F9381',
+              500: '#496E5D',
+              600: '#2F4F44',
+              700: '#243F36',
+              800: '#1C312A',
+              900: '#152520',
+            },
+            ochre: {
+              50: '#F9F4E8',
+              500: '#B5893D',
+              600: '#946E2B',
+            },
+            clay: {
+              50: '#F8ECEA',
+              500: '#A64B42',
+              600: '#8B3B33',
+            }
+          },
+          boxShadow: {
+            'gallery': '0 1px 2px rgba(28, 34, 30, 0.04), 0 4px 16px rgba(28, 34, 30, 0.03)',
+            'gallery-hover': '0 4px 12px rgba(28, 34, 30, 0.06), 0 12px 28px rgba(28, 34, 30, 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px); }
+
+    .perspective-1000 { perspective: 1200px; }
+    .transform-style-3d { transform-style: preserve-3d; }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .meaning-blur {
+      filter: blur(6px);
+      user-select: none;
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+    .meaning-blur:hover,
+    .meaning-blur.revealed { filter: blur(0); }
+
+    #crop-canvas-wrap { touch-action: none; }
+
+    /* Desktop iPhone App Preview Mode */
+    body.mobile-preview-mode {
+      background: #E5E1D8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 28px;
+      min-height: 100vh;
+    }
+    html.dark body.mobile-preview-mode { background: #0F1110; }
+    body.mobile-preview-mode #app-shell {
+      width: 393px;
+      max-width: 100%;
+      height: 832px;
+      max-height: calc(100vh - 88px);
+      border-radius: 46px;
+      border: 9px solid #1E2420;
+      box-shadow: 0 24px 60px rgba(20, 26, 22, 0.25), 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background-color: #F3F1EC;
+    }
+    html.dark body.mobile-preview-mode #app-shell {
+      border-color: #2E3430;
+      background-color: #161917;
+    }
+    body.mobile-preview-mode #ios-status-bar { display: flex !important; }
+    body.mobile-preview-mode #app-scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; }
+    body.mobile-preview-mode .desktop-only-nav { display: none !important; }
+    body.mobile-preview-mode #mobile-bottom-nav { display: flex !important; position: sticky !important; bottom: 0; }
+    body.mobile-preview-mode .modal-overlay { position: absolute !important; align-items: flex-end !important; padding: 0 !important; }
+    body.mobile-preview-mode .modal-sheet { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; max-height: 88% !important; }
+    body.mobile-preview-mode #view-auth { min-height: 100% !important; padding: 20px 18px !important; }
+    body.mobile-preview-mode #toast { position: absolute !important; top: 56px !important; }
+  </style>
+</head>
+<body class="bg-stonewall-100 text-stonewall-900 dark:bg-stonewall-950 dark:text-stonewall-100 min-h-screen transition-colors duration-200 selection:bg-forest-600 selection:text-white">
+
+  <!-- Floating Desktop Device Switcher Bar -->
+  <div id="preview-exit-bar" class="hidden mb-3 items-center gap-3 px-4 py-2 rounded-full bg-white/90 dark:bg-stonewall-900/90 border border-stonewall-300 dark:border-stonewall-700 shadow-gallery text-xs font-medium">
+    <span class="flex items-center gap-1.5 text-forest-700 dark:text-forest-300">
+      <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> iPhone App 即時預覽（資料與電腦版同步）
+    </span>
+    <span class="text-stonewall-300 dark:text-stonewall-700">|</span>
+    <button id="btn-exit-mobile-preview" class="text-stonewall-700 dark:text-stonewall-200 hover:text-forest-600 font-semibold flex items-center gap-1">
+      <i data-lucide="monitor" class="w-3.5 h-3.5"></i> 切換回電腦版
+    </button>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app-shell" class="min-h-screen flex flex-col">
+
+    <!-- Simulated iOS Status Bar -->
+    <div id="ios-status-bar" class="hidden shrink-0 px-6 pt-2.5 pb-1.5 items-center justify-between text-[11px] font-semibold bg-stonewall-100 dark:bg-stonewall-950 text-stonewall-900 dark:text-stonewall-100 select-none">
+      <span>9:41</span>
+      <div class="w-24 h-5 rounded-full bg-stonewall-900 dark:bg-black mx-auto"></div>
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+        <i data-lucide="battery-full" class="w-4 h-4"></i>
+      </div>
+    </div>
+
+    <!-- ==================== DEDICATED INITIAL GOOGLE LOGIN SCREEN ==================== -->
+    <section id="view-auth" class="min-h-screen flex items-center justify-center p-5 sm:p-8 bg-stonewall-100 dark:bg-stonewall-950">
+      <div class="w-full max-w-md space-y-6 animate-fade-up">
+        <!-- Minimalist Brand Header -->
+        <div class="text-center space-y-3">
+          <div class="w-16 h-16 rounded-2xl bg-forest-600 dark:bg-forest-500 text-stonewall-50 font-serif font-semibold text-4xl flex items-center justify-center mx-auto shadow-gallery">
+            V
+          </div>
+          <div>
+            <h1 class="text-3xl font-serif font-semibold tracking-tight text-stonewall-900 dark:text-stonewall-50">VocabGo</h1>
+            <p class="text-xs sm:text-sm text-stonewall-500 dark:text-stonewall-400 mt-1.5">北歐暖石單字庫・電腦與 iPhone 即時雲端同步</p>
+          </div>
+        </div>
+
+        <!-- Google Login Card -->
+        <div class="bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-3xl p-6 sm:p-8 shadow-gallery space-y-5">
+          <div class="space-y-1 text-center">
+            <h2 class="text-base font-semibold text-stonewall-900 dark:text-stonewall-50">登入開始同步單字庫</h2>
+            <p class="text-xs text-stonewall-500 dark:text-stonewall-400">使用 Google 帳號登入後，電腦與 iPhone 會自動即時同步所有單字、分類與背誦進度。</p>
+          </div>
+
+          <!-- Primary Google Sign-In Button -->
+          <button type="button" id="btn-google-login" class="w-full py-3.5 px-4 rounded-2xl bg-forest-600 hover:bg-forest-700 dark:bg-forest-500 dark:hover:bg-forest-600 text-stonewall-50 font-medium text-sm shadow-gallery flex items-center justify-center gap-3 transition-all active:scale-[0.99]">
+            <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+              </svg>
+            </span>
+            <span id="google-login-label">使用 Google 帳號登入</span>
+          </button>
+
+          <!-- Auth Status / Error Helper -->
+          <div id="auth-error-box" class="hidden p-3.5 rounded-2xl bg-clay-50 dark:bg-clay-500/15 border border-clay-500/30 text-xs text-clay-600 dark:text-stonewall-200 leading-relaxed"></div>
+
+          <!-- Firebase Connected Indicator -->
+          <div class="flex items-center justify-center gap-1.5 text-[11px] text-forest-700 dark:text-forest-300 bg-forest-50 dark:bg-forest-900/40 py-2 px-3 rounded-xl">
+            <span class="w-1.5 h-1.5 rounded-full bg-forest-600 dark:bg-forest-400"></span>
+            <span id="fb-project-badge">已連結 Firebase 專案：vocabgo-abdaa</span>
+          </div>
+
+          <!-- Guest Bypass -->
+          <div class="text-center pt-1">
+            <button type="button" id="btn-guest-enter" class="text-xs font-medium text-stonewall-500 hover:text-stonewall-800 dark:hover:text-stonewall-200 underline underline-offset-4">
+              先略過登入，直接進入本機單字庫
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle Device Preview Switch on Auth Screen -->
+        <div class="hidden md:flex items-center justify-center gap-3 text-xs text-stonewall-500">
+          <button type="button" id="btn-auth-mobile-preview" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 hover:border-forest-600 transition-colors">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i> 切換手機版檢視登入畫面
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN APP CONTAINER ==================== -->
+    <div id="app-main-wrap" class="hidden flex-1 flex flex-col min-h-0">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 safe-top bg-stonewall-100/92 dark:bg-stonewall-950/92 backdrop-blur-md border-b border-stonewall-300 dark:border-stonewall-800 shrink-0">
+        <div class="max-w-5xl mx-auto px-4 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-forest-600 dark:bg-forest-500 flex items-center justify-center text-stonewall-50 font-serif font-semibold text-lg sm:text-xl tracking-tight shadow-gallery">
+              V
+            </div>
+            <div>
+              <h1 class="font-serif font-semibold text-base sm:text-lg leading-none tracking-tight text-stonewall-900 dark:text-stonewall-50">VocabGo</h1>
+              <p class="text-[10px] sm:text-[11px] text-stonewall-500 dark:text-stonewall-400 mt-0.5 hidden sm:block tracking-wide">靜謐單字庫・拍照辨識・發音測驗</p>
+            </div>
+          </div>
+
+          <nav class="desktop-only-nav hidden md:flex items-center gap-1 bg-stonewall-200/80 dark:bg-stonewall-800/80 p-1 rounded-xl border border-stonewall-300/70 dark:border-stonewall-700/60" aria-label="主要導覽">
+            <button id="nav-bank" data-tab="bank" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all">
+              <i data-lucide="book-open" class="w-4 h-4"></i> 單字庫
+            </button>
+            <button id="nav-cards" data-tab="cards" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all">
+              <i data-lucide="layers" class="w-4 h-4"></i> 字卡記憶
+            </button>
+            <button id="nav-quiz" data-tab="quiz" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all">
+              <i data-lucide="award" class="w-4 h-4"></i> 單字測驗
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-1 sm:gap-1.5">
+            <button id="btn-open-add" class="bg-forest-600 hover:bg-forest-700 dark:bg-forest-500 dark:hover:bg-forest-600 text-stonewall-50 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-gallery transition-all active:scale-[0.98]">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>拍照 / 新增</span>
+            </button>
+            <button id="btn-toggle-mobile-preview" title="切換 iPhone 手機版預覽" class="desktop-only-nav hidden md:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stonewall-600 dark:text-stonewall-300 hover:bg-stonewall-200 dark:hover:bg-stonewall-800 transition-colors">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+              <span class="hidden lg:inline">手機版</span>
+            </button>
+            <button id="btn-settings" title="帳號同步與語音設定" class="relative p-2 rounded-xl text-stonewall-600 dark:text-stonewall-300 hover:bg-stonewall-200 dark:hover:bg-stonewall-800 transition-colors">
+              <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+              <span id="header-sync-dot" class="hidden w-2 h-2 rounded-full bg-forest-500 absolute top-1.5 right-1.5 ring-2 ring-stonewall-100 dark:ring-stonewall-950"></span>
+            </button>
+            <button id="btn-theme" title="切換深淺色模式" class="p-2 rounded-xl text-stonewall-600 dark:text-stonewall-300 hover:bg-stonewall-200 dark:hover:bg-stonewall-800 transition-colors">
+              <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+              <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Main Content Container -->
+      <div id="app-scroll-area" class="flex-1">
+        <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-14">
+
+          <!-- ==================== TAB 1: WORD BANK ==================== -->
+          <section id="view-bank" class="space-y-4 sm:space-y-5">
+            <div class="bg-white dark:bg-stonewall-900 border border-stonewall-300/90 dark:border-stonewall-800 rounded-2xl p-4 sm:p-5 shadow-gallery">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-6">
+                <div class="space-y-1">
+                  <div class="text-xs text-stonewall-500 dark:text-stonewall-400 flex items-center gap-1.5">
+                    <i data-lucide="library" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i> 總單字數
+                  </div>
+                  <div id="stat-total" class="text-2xl font-serif font-semibold tabular-nums">0</div>
+                </div>
+                <div class="space-y-1">
+                  <div class="text-xs text-stonewall-500 dark:text-stonewall-400 flex items-center gap-1.5">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i> 已記熟
+                  </div>
+                  <div class="flex items-baseline gap-2">
+                    <span id="stat-mastered" class="text-2xl font-serif font-semibold tabular-nums">0</span>
+                    <span id="stat-mastered-pct" class="text-xs font-medium text-forest-600 dark:text-forest-300">0%</span>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <div class="text-xs text-stonewall-500 dark:text-stonewall-400 flex items-center gap-1.5">
+                    <i data-lucide="star" class="w-3.5 h-3.5 text-ochre-500"></i> 星號收藏
+                  </div>
+                  <div id="stat-starred" class="text-2xl font-serif font-semibold tabular-nums">0</div>
+                </div>
+                <div class="space-y-1">
+                  <div class="text-xs text-stonewall-500 dark:text-stonewall-400 flex items-center gap-1.5">
+                    <i data-lucide="folder" class="w-3.5 h-3.5 text-stonewall-500"></i> 分類數
+                  </div>
+                  <div id="stat-cats" class="text-2xl font-serif font-semibold tabular-nums">0</div>
+                </div>
+              </div>
+              <div class="mt-3.5 pt-3 border-t border-stonewall-200 dark:border-stonewall-800 flex items-center gap-3">
+                <span class="text-[11px] font-medium text-stonewall-500 dark:text-stonewall-400 shrink-0">學習熟練度</span>
+                <div class="flex-1 h-1.5 bg-stonewall-200 dark:bg-stonewall-800 rounded-full overflow-hidden">
+                  <div id="stat-progress-bar" class="h-full bg-forest-600 dark:bg-forest-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-stonewall-900 border border-stonewall-300/90 dark:border-stonewall-800 rounded-2xl p-3.5 sm:p-4 shadow-gallery space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-stonewall-500 dark:text-stonewall-400 flex items-center gap-1.5">
+                  <i data-lucide="folders" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i> 單字分類
+                </h2>
+                <button id="btn-manage-cats" class="text-xs font-medium text-forest-600 dark:text-forest-300 hover:underline flex items-center gap-1">
+                  <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> 管理分類
+                </button>
+              </div>
+              <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-2.5 sm:gap-3 items-stretch lg:items-center justify-between">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-stonewall-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="search-input" type="text" placeholder="搜尋單字、中文、搭配詞或例句..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/20 focus:border-forest-600 dark:focus:border-forest-400 transition-all" />
+              </div>
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 pb-0.5">
+                <select id="status-filter" class="px-3 py-2 rounded-xl border border-stonewall-300 dark:border-stonewall-800 bg-white dark:bg-stonewall-900 text-xs sm:text-sm font-medium text-stonewall-700 dark:text-stonewall-200 focus:outline-none focus:border-forest-600 shrink-0">
+                  <option value="all">全部狀態</option>
+                  <option value="unmastered">未記熟</option>
+                  <option value="starred">僅星號</option>
+                  <option value="mastered">已記熟</option>
+                </select>
+                <select id="sort-select" class="px-3 py-2 rounded-xl border border-stonewall-300 dark:border-stonewall-800 bg-white dark:bg-stonewall-900 text-xs sm:text-sm font-medium text-stonewall-700 dark:text-stonewall-200 focus:outline-none focus:border-forest-600 shrink-0">
+                  <option value="newest">預設順序</option>
+                  <option value="az">字母 A–Z</option>
+                  <option value="unmastered-first">未熟優先</option>
+                </select>
+                <button id="btn-blur-meaning" class="px-3 py-2 rounded-xl border border-stonewall-300 dark:border-stonewall-800 bg-white dark:bg-stonewall-900 text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:bg-stonewall-50 dark:hover:bg-stonewall-800 transition-colors shrink-0" title="遮蔽中文釋義，點擊可偷看">
+                  <i data-lucide="eye-off" class="w-4 h-4"></i>
+                  <span>遮蔽中文</span>
+                </button>
+                <button id="btn-autoplay" class="px-3.5 py-2 rounded-xl bg-forest-600 hover:bg-forest-700 dark:bg-forest-500 dark:hover:bg-forest-600 text-stonewall-50 text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-gallery transition-all shrink-0">
+                  <i data-lucide="headphones" class="w-4 h-4"></i>
+                  <span id="autoplay-label">連續朗讀</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="autoplay-bar" class="hidden bg-forest-50 dark:bg-forest-900/50 border border-forest-200 dark:border-forest-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 animate-fade-up">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-forest-600 dark:bg-forest-300 animate-ping shrink-0"></span>
+                <div class="text-xs sm:text-sm truncate text-stonewall-800 dark:text-stonewall-100">
+                  <span class="font-medium text-forest-700 dark:text-forest-300">朗讀中：</span>
+                  <span id="autoplay-current" class="font-semibold"></span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="hidden sm:flex items-center gap-1.5 text-xs text-stonewall-600 dark:text-stonewall-300 cursor-pointer">
+                  <input id="autoplay-include-ex" type="checkbox" checked class="w-3.5 h-3.5 accent-forest-600" />
+                  含例句
+                </label>
+                <button id="btn-autoplay-stop" class="px-3 py-1 rounded-lg bg-forest-600 text-stonewall-50 text-xs font-medium hover:bg-forest-700">
+                  停止
+                </button>
+              </div>
+            </div>
+
+            <div id="word-list" class="grid grid-cols-1 gap-3.5"></div>
+          </section>
+
+          <!-- ==================== TAB 2: FLASHCARDS ==================== -->
+          <section id="view-cards" class="hidden space-y-4 sm:space-y-5">
+            <div class="bg-white dark:bg-stonewall-900 border border-stonewall-300/90 dark:border-stonewall-800 rounded-2xl p-3.5 sm:p-4 shadow-gallery flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="fc-cat-select" class="px-3 py-2 rounded-xl bg-stonewall-100 dark:bg-stonewall-800 border border-stonewall-300/70 dark:border-stonewall-700 text-xs sm:text-sm font-medium focus:outline-none focus:border-forest-600"></select>
+                <button id="fc-unmastered-only" class="px-3 py-2 rounded-xl border border-stonewall-300 dark:border-stonewall-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="circle-dashed" class="w-4 h-4"></i> 僅未熟
+                </button>
+                <button id="fc-star-only" class="px-3 py-2 rounded-xl border border-stonewall-300 dark:border-stonewall-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="star" class="w-4 h-4"></i> 僅星號
+                </button>
+                <button id="fc-shuffle" class="px-3 py-2 rounded-xl border border-stonewall-300 dark:border-stonewall-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:bg-stonewall-100 dark:hover:bg-stonewall-800 transition-colors">
+                  <i data-lucide="shuffle" class="w-4 h-4"></i> 洗牌
+                </button>
+              </div>
+              <label class="flex items-center gap-2 text-xs sm:text-sm text-stonewall-600 dark:text-stonewall-300 cursor-pointer select-none">
+                <input id="fc-auto-speak" type="checkbox" checked class="w-4 h-4 rounded accent-forest-600" />
+                換卡自動發音
+              </label>
+            </div>
+
+            <div id="fc-stage" class="max-w-xl mx-auto space-y-4 sm:space-y-5">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-medium text-stonewall-500 dark:text-stonewall-400">
+                  <span id="fc-counter" class="tabular-nums">1 / 10</span>
+                  <span id="fc-category-badge" class="px-2.5 py-0.5 rounded-full bg-stonewall-200 dark:bg-stonewall-800 text-stonewall-700 dark:text-stonewall-300"></span>
+                </div>
+                <div class="h-1 bg-stonewall-200 dark:bg-stonewall-800 rounded-full overflow-hidden">
+                  <div id="fc-progress-bar" class="h-full bg-forest-600 dark:bg-forest-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+              </div>
+
+              <div id="fc-card-wrapper" class="perspective-1000 cursor-pointer select-none">
+                <div id="fc-card-inner" class="relative w-full min-h-[330px] sm:min-h-[360px] transition-transform duration-500 transform-style-3d">
+                  <div class="absolute inset-0 backface-hidden bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-3xl p-6 sm:p-9 shadow-gallery flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <span id="fc-pos" class="px-2.5 py-1 rounded-lg bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 text-xs font-semibold tracking-wide"></span>
+                      <button id="fc-star-btn" class="p-2 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800 transition-colors" title="星號收藏">
+                        <i data-lucide="star" class="w-5 h-5"></i>
+                      </button>
+                    </div>
+                    <div class="text-center space-y-2.5 my-4">
+                      <div id="fc-word" class="text-3xl sm:text-5xl font-serif font-semibold tracking-tight text-stonewall-900 dark:text-stonewall-50"></div>
+                      <div id="fc-phonetic" class="text-sm sm:text-base text-stonewall-500 dark:text-stonewall-400 font-mono"></div>
+                      <div class="pt-3">
+                        <button id="fc-speak-word" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 hover:bg-forest-100 dark:hover:bg-forest-900 text-sm font-medium transition-colors border border-forest-200/70 dark:border-forest-800">
+                          <i data-lucide="volume-2" class="w-4 h-4"></i> 聆聽發音
+                        </button>
+                      </div>
+                    </div>
+                    <div class="text-center text-xs text-stonewall-500 flex items-center justify-center gap-1.5">
+                      <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> 點擊翻面・左右滑動換卡
+                    </div>
+                  </div>
+
+                  <div class="absolute inset-0 backface-hidden rotate-y-180 bg-white dark:bg-stonewall-900 border-2 border-forest-600/40 dark:border-forest-400/40 rounded-3xl p-6 sm:p-9 shadow-gallery flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <span id="fc-back-word" class="text-sm font-serif font-semibold text-stonewall-500 dark:text-stonewall-400"></span>
+                      <button id="fc-speak-example" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 hover:bg-forest-100 text-xs font-medium transition-colors">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 唸例句
+                      </button>
+                    </div>
+                    <div class="space-y-3.5 my-3">
+                      <div id="fc-meaning" class="text-xl sm:text-3xl font-semibold text-stonewall-900 dark:text-stonewall-50 text-center leading-snug"></div>
+                      <div id="fc-collocation-wrap" class="hidden text-center">
+                        <span id="fc-collocation" class="inline-block px-3 py-1 rounded-full bg-stonewall-100 dark:bg-stonewall-800 text-xs text-stonewall-600 dark:text-stonewall-300"></span>
+                      </div>
+                      <div class="bg-stonewall-100/80 dark:bg-stonewall-800/70 rounded-2xl p-4 space-y-1.5 border border-stonewall-200 dark:border-stonewall-700/60">
+                        <p id="fc-example" class="text-sm sm:text-base text-stonewall-800 dark:text-stonewall-100 leading-relaxed"></p>
+                        <p id="fc-example-zh" class="text-xs sm:text-sm text-stonewall-500 dark:text-stonewall-400"></p>
+                      </div>
+                    </div>
+                    <div class="text-center text-xs text-stonewall-500">點擊卡片翻回正面</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2.5">
+                <button id="fc-prev" class="px-3.5 sm:px-4 py-3 rounded-2xl bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 font-medium text-xs sm:text-sm flex items-center gap-1 hover:bg-stonewall-50 dark:hover:bg-stonewall-800 transition-colors shadow-gallery">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i> 上一張
+                </button>
+                <button id="fc-toggle-master" class="flex-1 py-3 px-3 sm:px-4 rounded-2xl font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i> <span id="fc-master-text">標記已記熟</span>
+                </button>
+                <button id="fc-next" class="px-3.5 sm:px-4 py-3 rounded-2xl bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 font-medium text-xs sm:text-sm flex items-center gap-1 hover:bg-stonewall-50 dark:hover:bg-stonewall-800 transition-colors shadow-gallery">
+                  下一張 <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="hidden sm:block text-center text-[11px] text-stonewall-500">鍵盤快捷鍵：空白鍵翻面・← / → 切換・S 聽發音・M 標記已熟</p>
+            </div>
+
+            <div id="fc-empty" class="hidden text-center py-16 bg-white dark:bg-stonewall-900 rounded-3xl border border-stonewall-300 dark:border-stonewall-800 shadow-gallery">
+              <p class="text-stonewall-500 dark:text-stonewall-400 font-medium">目前篩選條件下沒有可練習的字卡。</p>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 3: QUIZ ==================== -->
+          <section id="view-quiz" class="hidden space-y-5">
+            <div id="quiz-setup" class="max-w-2xl mx-auto bg-white dark:bg-stonewall-900 border border-stonewall-300/90 dark:border-stonewall-800 rounded-3xl p-5 sm:p-8 space-y-5 shadow-gallery">
+              <div class="space-y-1">
+                <h2 class="text-xl font-serif font-semibold flex items-center gap-2 text-stonewall-900 dark:text-stonewall-50">
+                  <i data-lucide="sparkles" class="w-5 h-5 text-forest-600 dark:text-forest-300"></i> 單字測驗設定
+                </h2>
+                <p class="text-xs sm:text-sm text-stonewall-500 dark:text-stonewall-400">選擇測驗範圍、題型與題數，系統會自動彙整錯題供立即複習。</p>
+              </div>
+
+              <div class="space-y-4 sm:space-y-5">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-stonewall-500 dark:text-stonewall-400 mb-2">1. 測驗範圍</label>
+                  <select id="quiz-scope" class="w-full px-3.5 py-2.5 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm font-medium focus:outline-none focus:border-forest-600"></select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-stonewall-500 dark:text-stonewall-400 mb-2">2. 測驗題型</label>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="quiz-mode-group">
+                    <button data-mode="en-to-zh" class="quiz-mode-btn text-left p-3.5 sm:p-4 rounded-2xl border transition-all">
+                      <div class="font-semibold text-sm">看英選中</div>
+                      <div class="text-xs text-stonewall-500 dark:text-stonewall-400 mt-0.5">顯示英文單字與發音，選出正確中文</div>
+                    </button>
+                    <button data-mode="zh-to-en" class="quiz-mode-btn text-left p-3.5 sm:p-4 rounded-2xl border transition-all">
+                      <div class="font-semibold text-sm">看中選英</div>
+                      <div class="text-xs text-stonewall-500 dark:text-stonewall-400 mt-0.5">顯示中文釋義，選出正確英文單字</div>
+                    </button>
+                    <button data-mode="spelling" class="quiz-mode-btn text-left p-3.5 sm:p-4 rounded-2xl border transition-all">
+                      <div class="font-semibold text-sm">聽音拼字</div>
+                      <div class="text-xs text-stonewall-500 dark:text-stonewall-400 mt-0.5">聽發音與中文提示，拼寫出完整單字</div>
+                    </button>
+                    <button data-mode="cloze" class="quiz-mode-btn text-left p-3.5 sm:p-4 rounded-2xl border transition-all">
+                      <div class="font-semibold text-sm">例句克漏字</div>
+                      <div class="text-xs text-stonewall-500 dark:text-stonewall-400 mt-0.5">依上下文例句選出最符合語境的單字</div>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stonewall-500 dark:text-stonewall-400 mb-2">3. 題數</label>
+                    <div class="flex gap-2" id="quiz-count-group">
+                      <button data-count="5" class="quiz-count-btn flex-1 py-2 rounded-xl border text-xs sm:text-sm font-medium">5 題</button>
+                      <button data-count="10" class="quiz-count-btn flex-1 py-2 rounded-xl border text-xs sm:text-sm font-medium">10 題</button>
+                      <button data-count="15" class="quiz-count-btn flex-1 py-2 rounded-xl border text-xs sm:text-sm font-medium">15 題</button>
+                      <button data-count="999" class="quiz-count-btn flex-1 py-2 rounded-xl border text-xs sm:text-sm font-medium">全部</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-col justify-end">
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300/80 dark:border-stonewall-700 cursor-pointer select-none">
+                      <input id="quiz-sound-toggle" type="checkbox" checked class="w-4 h-4 accent-forest-600" />
+                      <span class="text-xs sm:text-sm font-medium text-stonewall-700 dark:text-stonewall-200">自動發音與答題音效</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <button id="btn-start-quiz" class="w-full py-3.5 rounded-2xl bg-forest-600 hover:bg-forest-700 dark:bg-forest-500 dark:hover:bg-forest-600 text-stonewall-50 font-medium text-base shadow-gallery transition-all active:scale-[0.99]">
+                開始測驗
+              </button>
+            </div>
+
+            <div id="quiz-active" class="hidden max-w-2xl mx-auto space-y-5">
+              <div class="flex items-center justify-between gap-4">
+                <button id="btn-quit-quiz" class="text-xs sm:text-sm font-medium text-stonewall-500 hover:text-stonewall-900 dark:hover:text-stonewall-100 flex items-center gap-1">
+                  <i data-lucide="x" class="w-4 h-4"></i> 結束
+                </button>
+                <div class="flex-1 h-1.5 bg-stonewall-200 dark:bg-stonewall-800 rounded-full overflow-hidden">
+                  <div id="quiz-progress-bar" class="h-full bg-forest-600 dark:bg-forest-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <span id="quiz-progress-text" class="text-xs sm:text-sm font-medium tabular-nums text-stonewall-600 dark:text-stonewall-300">1 / 10</span>
+              </div>
+
+              <div class="bg-white dark:bg-stonewall-900 border border-stonewall-300/90 dark:border-stonewall-800 rounded-3xl p-5 sm:p-8 shadow-gallery space-y-5">
+                <div class="text-center space-y-3">
+                  <div class="flex items-center justify-center gap-2">
+                    <span id="quiz-q-badge" class="px-2.5 py-1 rounded-lg bg-stonewall-100 dark:bg-stonewall-800 text-xs font-medium text-stonewall-600 dark:text-stonewall-300"></span>
+                    <button id="quiz-speak-btn" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 text-xs font-medium hover:bg-forest-100 transition-colors">
+                      <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 播放發音
+                    </button>
+                  </div>
+                  <div id="quiz-prompt" class="text-2xl sm:text-3xl font-serif font-semibold leading-snug text-stonewall-900 dark:text-stonewall-50"></div>
+                  <div id="quiz-subprompt" class="text-xs sm:text-sm text-stonewall-500 dark:text-stonewall-400"></div>
+                </div>
+
+                <div id="quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+
+                <form id="quiz-spelling-form" class="hidden space-y-3">
+                  <div class="flex gap-2">
+                    <input id="quiz-spelling-input" type="text" autocomplete="off" spellcheck="false" placeholder="輸入英文單字..."
+                      class="flex-1 px-4 py-3 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-base sm:text-lg font-serif font-semibold tracking-wide focus:outline-none focus:border-forest-600" />
+                    <button id="quiz-spelling-submit" type="submit" class="px-5 py-3 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 font-medium transition-colors">
+                      送出
+                    </button>
+                  </div>
+                  <p id="quiz-spelling-hint" class="text-xs text-stonewall-500 text-center"></p>
+                </form>
+
+                <div id="quiz-feedback" class="hidden rounded-2xl p-4 space-y-2 animate-fade-up border">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="quiz-feedback-title" class="font-semibold text-sm"></span>
+                    <button id="quiz-feedback-star" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/90 dark:bg-stonewall-900/80 border border-stonewall-300 dark:border-stonewall-700 flex items-center gap-1">
+                      <i data-lucide="star" class="w-3.5 h-3.5"></i> 收藏星號
+                    </button>
+                  </div>
+                  <p id="quiz-feedback-example" class="text-xs sm:text-sm opacity-90 leading-relaxed"></p>
+                  <button id="btn-quiz-next" class="w-full mt-2 py-2.5 rounded-xl bg-stonewall-900 dark:bg-stonewall-100 text-stonewall-50 dark:text-stonewall-900 font-medium text-sm hover:opacity-90 transition-opacity">
+                    下一題
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="quiz-result" class="hidden max-w-2xl mx-auto bg-white dark:bg-stonewall-900 border border-stonewall-300/90 dark:border-stonewall-800 rounded-3xl p-6 sm:p-8 shadow-gallery space-y-6">
+              <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 border border-forest-200 dark:border-forest-800 mx-auto flex items-center justify-center">
+                  <i data-lucide="award" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-2xl font-serif font-semibold">測驗完成</h2>
+                <div class="flex items-center justify-center gap-8 pt-2">
+                  <div>
+                    <div class="text-xs text-stonewall-500">答對題數</div>
+                    <div id="res-score" class="text-2xl font-serif font-semibold text-stonewall-900 dark:text-stonewall-50">0 / 0</div>
+                  </div>
+                  <div class="w-px h-8 bg-stonewall-300 dark:bg-stonewall-700"></div>
+                  <div>
+                    <div class="text-xs text-stonewall-500">正確率</div>
+                    <div id="res-accuracy" class="text-2xl font-serif font-semibold text-forest-600 dark:text-forest-300">0%</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="res-wrong-section" class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-stonewall-500">答錯單字複習</h3>
+                  <button id="btn-star-all-wrong" class="text-xs font-medium text-ochre-600 dark:text-ochre-500 hover:underline">
+                    全部加入星號收藏
+                  </button>
+                </div>
+                <div id="res-wrong-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="btn-retry-wrong" class="hidden flex-1 py-3 rounded-xl bg-ochre-500 hover:bg-ochre-600 text-white font-medium text-sm transition-colors">
+                  只重測錯題
+                </button>
+                <button id="btn-quiz-again" class="flex-1 py-3 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 font-medium text-sm transition-colors">
+                  再測一次
+                </button>
+                <button id="btn-back-bank" class="flex-1 py-3 rounded-xl bg-stonewall-100 dark:bg-stonewall-800 hover:bg-stonewall-200 dark:hover:bg-stonewall-700 font-medium text-sm transition-colors">
+                  回到單字庫
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Mobile iOS Bottom Tab Bar -->
+      <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 safe-bottom bg-white/95 dark:bg-stonewall-900/95 backdrop-blur-md border-t border-stonewall-300 dark:border-stonewall-800 px-3 pt-2 flex justify-around shrink-0">
+        <button data-tab="bank" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-5 py-1 rounded-xl text-[11px] font-medium">
+          <i data-lucide="book-open" class="w-5 h-5"></i> 單字庫
+        </button>
+        <button data-tab="cards" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-5 py-1 rounded-xl text-[11px] font-medium">
+          <i data-lucide="layers" class="w-5 h-5"></i> 字卡
+        </button>
+        <button data-tab="quiz" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-5 py-1 rounded-xl text-[11px] font-medium">
+          <i data-lucide="award" class="w-5 h-5"></i> 測驗
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== MODAL: PHOTO OCR & BATCH ADD ==================== -->
+    <div id="modal-add" class="modal-overlay hidden fixed inset-0 z-50 bg-stonewall-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="modal-sheet bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-t-3xl sm:rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fade-up">
+        <div class="px-5 sm:px-6 py-4 border-b border-stonewall-200 dark:border-stonewall-800 flex items-center justify-between">
+          <h3 class="text-lg font-serif font-semibold flex items-center gap-2">
+            <i data-lucide="scan-text" class="w-5 h-5 text-forest-600 dark:text-forest-300"></i> 智慧新增單字
+          </h3>
+          <button id="close-modal-add" class="p-1.5 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+          <div class="grid grid-cols-2 gap-1.5 bg-stonewall-100 dark:bg-stonewall-800 p-1 rounded-xl border border-stonewall-200 dark:border-stonewall-700">
+            <button id="add-tab-photo" class="py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all bg-white dark:bg-stonewall-900 shadow-gallery text-forest-700 dark:text-forest-300">
+              <i data-lucide="camera" class="w-4 h-4"></i> 拍照 / 圖片辨識
+            </button>
+            <button id="add-tab-text" class="py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all text-stonewall-600 dark:text-stonewall-300">
+              <i data-lucide="type" class="w-4 h-4"></i> 輸入 / 貼上單字
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label class="text-xs font-semibold uppercase tracking-wider text-stonewall-500 shrink-0">存入分類</label>
+            <div class="flex gap-2 flex-1">
+              <select id="add-cat-select" class="flex-1 px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm font-medium"></select>
+              <input id="add-new-cat" type="text" placeholder="或直接輸入新分類..." class="flex-1 px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm" />
+            </div>
+          </div>
+
+          <div id="add-panel-photo" class="space-y-3">
+            <div id="ocr-dropzone" class="border border-dashed border-stonewall-400 dark:border-stonewall-700 hover:border-forest-600 rounded-2xl p-5 sm:p-6 text-center space-y-3 transition-colors cursor-pointer bg-stonewall-50/70 dark:bg-stonewall-800/40">
+              <input id="ocr-file-input" type="file" accept="image/*,.heic,.heif" capture="environment" class="hidden" />
+              <div class="w-11 h-11 rounded-2xl bg-forest-50 dark:bg-forest-900/60 text-forest-600 dark:text-forest-300 mx-auto flex items-center justify-center">
+                <i data-lucide="image-plus" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <p class="font-medium text-sm">點擊拍照、上傳圖片（支援 JPG / PNG / iPhone HEIC）</p>
+                <p class="text-xs text-stonewall-500 mt-1">可先旋轉、框選單字範圍，再進行二階段辨識與挑選</p>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2 pt-1">
+                <button type="button" id="btn-pick-photo" class="px-4 py-2 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-xs font-medium">
+                  選擇照片 / 開啟相機
+                </button>
+                <button type="button" id="btn-demo-ocr" class="px-3.5 py-2 rounded-xl bg-stonewall-200 dark:bg-stonewall-700 hover:bg-stonewall-300 dark:hover:bg-stonewall-600 text-xs font-medium">
+                  載入模擬課本頁試玩
+                </button>
+              </div>
+            </div>
+
+            <div id="ocr-preview-wrap" class="hidden space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-stonewall-500">拖曳可框選局部區域（不框選則辨識全圖）</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btn-rotate-img" class="px-2.5 py-1.5 rounded-lg bg-stonewall-100 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 hover:bg-stonewall-200 font-medium flex items-center gap-1">
+                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> 旋轉 90°
+                  </button>
+                  <button type="button" id="btn-clear-crop" class="px-2.5 py-1.5 rounded-lg bg-stonewall-100 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 hover:bg-stonewall-200 font-medium">
+                    清除框選
+                  </button>
+                  <button type="button" id="btn-run-ocr" class="px-3 py-1.5 rounded-lg bg-forest-600 hover:bg-forest-700 text-stonewall-50 font-medium flex items-center gap-1">
+                    <i data-lucide="scan-text" class="w-3.5 h-3.5"></i> 開始辨識
+                  </button>
+                </div>
+              </div>
+              <div id="crop-canvas-wrap" class="relative rounded-2xl overflow-hidden border border-stonewall-300 dark:border-stonewall-700 bg-stonewall-200/60 dark:bg-stonewall-800 flex items-center justify-center max-h-56 select-none cursor-crosshair">
+                <canvas id="ocr-canvas" class="max-h-56 max-w-full block"></canvas>
+              </div>
+              <div id="ocr-progress-box" class="hidden space-y-1.5">
+                <div class="flex justify-between text-xs font-medium">
+                  <span id="ocr-status-text" class="text-stonewall-600 dark:text-stonewall-300">正在辨識圖片文字...</span>
+                  <span id="ocr-percent" class="tabular-nums text-forest-600 dark:text-forest-300">0%</span>
+                </div>
+                <div class="h-1.5 bg-stonewall-200 dark:bg-stonewall-800 rounded-full overflow-hidden">
+                  <div id="ocr-progress-bar" class="h-full bg-forest-600 dark:bg-forest-400 transition-all duration-200" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="add-panel-text" class="hidden space-y-2.5">
+            <textarea id="batch-word-input" rows="4" placeholder="輸入或貼上英文單字（逗號、空白或換行分隔），或貼上一整段英文文章&#10;例如：ambitious, crucial, perseverance, transform, evaluate"
+              class="w-full p-3.5 rounded-2xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm focus:outline-none focus:border-forest-600"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-stonewall-500">先挑選候選單字，再自動補上音標與例句。</span>
+              <button type="button" id="btn-extract-text" class="px-4 py-2 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-xs font-medium shrink-0">
+                萃取單字
+              </button>
+            </div>
+          </div>
+
+          <div id="stage1-pick-section" class="hidden space-y-3 pt-3 border-t border-stonewall-200 dark:border-stonewall-800">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-stonewall-500 flex items-center gap-1.5">
+                <i data-lucide="filter" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i>
+                步驟一：勾選要匯入的單字 (<span id="candidate-selected-count">0</span>)
+              </h4>
+              <div class="flex items-center gap-2 text-xs">
+                <button type="button" id="btn-cand-all" class="text-forest-600 dark:text-forest-300 hover:underline">全選</button>
+                <button type="button" id="btn-cand-none" class="text-stonewall-500 hover:underline">全不選</button>
+              </div>
+            </div>
+            <div id="candidate-chips" class="flex flex-wrap gap-2"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="candidate-manual-add" type="text" placeholder="手動補一個遺漏單字..." class="flex-1 min-w-[140px] px-3 py-1.5 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-xs" />
+              <button type="button" id="btn-cand-add" class="px-3 py-1.5 rounded-xl bg-stonewall-200 dark:bg-stonewall-700 hover:bg-stonewall-300 text-xs font-medium">加入</button>
+              <button type="button" id="btn-enrich-selected" class="px-4 py-1.5 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-xs font-medium">
+                查詢釋義與例句
+              </button>
+            </div>
+          </div>
+
+          <div id="import-preview-section" class="hidden space-y-3 pt-3 border-t border-stonewall-200 dark:border-stonewall-800">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-stonewall-500 flex items-center gap-1.5">
+                <i data-lucide="list-checks" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i>
+                步驟二：確認單字卡 (<span id="import-count">0</span>)
+              </h4>
+              <span id="import-loading-badge" class="hidden text-xs font-medium text-forest-600 dark:text-forest-300 animate-pulse">查詢中...</span>
+            </div>
+            <div id="import-preview-list" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <div class="px-5 sm:px-6 py-4 border-t border-stonewall-200 dark:border-stonewall-800 flex items-center justify-end gap-2 bg-stonewall-50 dark:bg-stonewall-900/50 safe-bottom">
+          <button id="btn-cancel-add" class="px-4 py-2 rounded-xl text-sm font-medium text-stonewall-600 dark:text-stonewall-300 hover:bg-stonewall-200 dark:hover:bg-stonewall-800">取消</button>
+          <button id="btn-confirm-import" disabled class="px-5 py-2 rounded-xl bg-forest-600 disabled:opacity-40 hover:bg-forest-700 text-stonewall-50 text-sm font-medium transition-colors">
+            加入單字庫
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT WORD ==================== -->
+    <div id="modal-edit" class="modal-overlay hidden fixed inset-0 z-50 bg-stonewall-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="modal-sheet bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-up">
+        <div class="px-6 py-4 border-b border-stonewall-200 dark:border-stonewall-800 flex items-center justify-between">
+          <h3 class="text-lg font-serif font-semibold">編輯單字</h3>
+          <button id="close-modal-edit" class="p-1.5 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form id="edit-word-form" class="p-6 space-y-3.5 safe-bottom">
+          <input type="hidden" id="edit-id" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-stonewall-500 mb-1">英文單字</label>
+              <input id="edit-word" required class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stonewall-500 mb-1">音標</label>
+              <input id="edit-phonetic" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm font-mono" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-stonewall-500 mb-1">詞性</label>
+              <input id="edit-pos" placeholder="n. / v. / adj." class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stonewall-500 mb-1">分類</label>
+              <select id="edit-cat" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stonewall-500 mb-1">中文釋義</label>
+            <input id="edit-meaning" required class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stonewall-500 mb-1">常見搭配詞（選填）</label>
+            <input id="edit-collocation" placeholder="例如：stay resilient / gain perspective" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stonewall-500 mb-1">英文例句</label>
+            <textarea id="edit-example" rows="2" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stonewall-500 mb-1">例句中文翻譯</label>
+            <input id="edit-example-zh" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="btn-cancel-edit" class="px-4 py-2 rounded-xl text-sm font-medium text-stonewall-600 dark:text-stonewall-300 hover:bg-stonewall-100 dark:hover:bg-stonewall-800">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-sm font-medium">儲存變更</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: MANAGE CATEGORIES ==================== -->
+    <div id="modal-cats" class="modal-overlay hidden fixed inset-0 z-50 bg-stonewall-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="modal-sheet bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-t-3xl sm:rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-fade-up">
+        <div class="px-6 py-4 border-b border-stonewall-200 dark:border-stonewall-800 flex items-center justify-between">
+          <h3 class="text-lg font-serif font-semibold">管理單字分類</h3>
+          <button id="close-modal-cats" class="p-1.5 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-4 safe-bottom">
+          <form id="create-cat-form" class="flex gap-2">
+            <input id="new-cat-name" required placeholder="輸入新分類名稱（例如：段考必背）" class="flex-1 px-3.5 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-sm font-medium shrink-0">新增</button>
+          </form>
+          <div id="manage-cat-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SETTINGS, CLOUD SYNC & iOS PWA GUIDE ==================== -->
+    <div id="modal-settings" class="modal-overlay hidden fixed inset-0 z-50 bg-stonewall-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="modal-sheet bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-fade-up">
+        <div class="px-6 py-4 border-b border-stonewall-200 dark:border-stonewall-800 flex items-center justify-between shrink-0">
+          <h3 class="text-lg font-serif font-semibold">帳號同步與設定</h3>
+          <button id="close-modal-settings" class="p-1.5 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-5 overflow-y-auto flex-1 safe-bottom">
+          <!-- Account & Sync Card -->
+          <div class="p-4 rounded-2xl bg-stonewall-50 dark:bg-stonewall-800/80 border border-stonewall-300/80 dark:border-stonewall-700 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs text-stonewall-500">目前登入帳號</div>
+                <div id="settings-account-email" class="text-sm font-semibold truncate">訪客模式（本機儲存）</div>
+              </div>
+              <span id="settings-sync-badge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 shrink-0">本機模式</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-sync-now" type="button" class="flex-1 py-2 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-xs font-medium flex items-center justify-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 立即同步
+              </button>
+              <button id="btn-logout" type="button" class="px-3.5 py-2 rounded-xl bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-700 text-xs font-medium text-clay-600 dark:text-clay-500 hover:bg-clay-50">
+                登出 / 切換帳號
+              </button>
+            </div>
+            <p id="settings-last-sync" class="text-[11px] text-stonewall-500">上次同步：剛剛</p>
+          </div>
+
+          <!-- iPhone App Install Guide -->
+          <div class="p-4 rounded-2xl bg-forest-50/70 dark:bg-forest-900/30 border border-forest-200/80 dark:border-forest-800/80 space-y-1.5">
+            <div class="text-xs font-semibold text-forest-700 dark:text-forest-300 flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> 在 iPhone 上以獨立 App 開啟
+            </div>
+            <p class="text-[11px] text-stonewall-600 dark:text-stonewall-300 leading-relaxed">
+              用 iPhone Safari 開啟部署後的網址 → 點底部「分享」圖示 → 選擇「加入主畫面」。之後從主畫面啟動就會自動隱藏網址列，以全螢幕原生 App 狀態使用並與電腦即時同步。
+            </p>
+          </div>
+
+          <!-- Accent & Voice -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stonewall-500">發音口音</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-accent="en-US" class="accent-btn py-2 rounded-xl border text-sm font-medium">美式英語 (US)</button>
+              <button data-accent="en-GB" class="accent-btn py-2 rounded-xl border text-sm font-medium">英式英語 (UK)</button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300/80 dark:border-stonewall-700 cursor-pointer select-none">
+              <div>
+                <div class="text-sm font-medium">單字優先使用真人發音</div>
+                <div class="text-xs text-stonewall-500 dark:text-stonewall-400">自動串接線上詞典真人錄音（例句則用自然語音）</div>
+              </div>
+              <input id="toggle-human-audio" type="checkbox" checked class="w-4 h-4 accent-forest-600 shrink-0" />
+            </label>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stonewall-500">語音聲線（例句與備援）</label>
+            <div class="flex gap-2">
+              <select id="voice-select" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-xs sm:text-sm font-medium focus:outline-none focus:border-forest-600">
+                <option value="auto">自動選擇最自然聲線（推薦）</option>
+              </select>
+              <button id="btn-test-voice" type="button" class="px-3.5 py-2 rounded-xl bg-forest-50 dark:bg-forest-900/60 text-forest-700 dark:text-forest-300 hover:bg-forest-100 text-xs font-medium shrink-0 flex items-center gap-1">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 試聽
+              </button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-semibold uppercase tracking-wider text-stonewall-500">
+              <span>朗讀語速</span>
+              <span id="rate-label" class="text-forest-600 dark:text-forest-300">1.0x</span>
+            </div>
+            <input id="speech-rate" type="range" min="0.6" max="1.3" step="0.1" value="1.0" class="w-full accent-forest-600" />
+          </div>
+          <div class="pt-3 border-t border-stonewall-200 dark:border-stonewall-800 space-y-2.5">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stonewall-500">單字庫備份與還原</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-export-json" class="py-2.5 px-3 rounded-xl bg-stonewall-100 dark:bg-stonewall-800 hover:bg-stonewall-200 dark:hover:bg-stonewall-700 text-xs font-medium flex items-center justify-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> 匯出 JSON
+              </button>
+              <button id="btn-import-json" class="py-2.5 px-3 rounded-xl bg-stonewall-100 dark:bg-stonewall-800 hover:bg-stonewall-200 dark:hover:bg-stonewall-700 text-xs font-medium flex items-center justify-center gap-1.5">
+                <i data-lucide="upload" class="w-4 h-4"></i> 匯入 JSON
+              </button>
+              <input id="import-json-input" type="file" accept=".json" class="hidden" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
+      <div id="toast-inner" class="px-4 py-2.5 rounded-2xl bg-stonewall-900 dark:bg-stonewall-100 text-stonewall-50 dark:text-stonewall-900 text-xs sm:text-sm font-medium shadow-gallery-hover flex items-center gap-2 whitespace-nowrap"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== FIREBASE CONFIGURATION (vocabgo-abdaa) ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBlDE8tPt2zBbvTsgAnpxL47G8mN9cavm8",
+      authDomain: "vocabgo-abdaa.firebaseapp.com",
+      projectId: "vocabgo-abdaa",
+      storageBucket: "vocabgo-abdaa.firebasestorage.app",
+      messagingSenderId: "872485098275",
+      appId: "1:872485098275:web:c590bf5b228b9568233296",
+      measurementId: "G-JRWRFS9E8C"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUnsubscribeSnapshot = null;
+    let cloudSaveTimer = null;
+    let isApplyingCloudUpdate = false;
+
+    function initFirebaseServices() {
+      try {
+        if (typeof firebase === 'undefined') return false;
+        if (!firebase.apps || firebase.apps.length === 0) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ==================== iOS PWA ICON & MANIFEST INJECTION ====================
+    function setupPwaMeta() {
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 180;
+        iconCanvas.height = 180;
+        const ctx = iconCanvas.getContext('2d');
+        ctx.fillStyle = '#2F4F44';
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.fillStyle = '#F8F7F4';
+        ctx.font = '600 104px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('V', 90, 96);
+        const iconUrl = iconCanvas.toDataURL('image/png');
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'VocabGo 靜謐單字庫',
+          short_name: 'VocabGo',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#F3F1EC',
+          theme_color: '#2F4F44',
+          icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {}
+    }
+
+    // ==================== BUILT-IN DICTIONARY ====================
+    const BUILTIN_DICT = {
+      resilient: { phonetic: '/rɪˈzɪljənt/', pos: 'adj.', meaning: '有韌性的；能迅速恢復的', collocation: 'stay resilient / resilient spirit', example: 'Students who stay resilient after setbacks often achieve greater success.', exampleZh: '在挫折後仍保持韌性的學生，往往能獲得更大的成功。' },
+      perspective: { phonetic: '/pərˈspektɪv/', pos: 'n.', meaning: '觀點；視角；透視法', collocation: 'broaden one\'s perspective / from a different perspective', example: 'Traveling abroad helped her gain a broader perspective on different cultures.', exampleZh: '出國旅遊幫助她對不同文化獲得更寬廣的視角。' },
+      collaborate: { phonetic: '/kəˈlæbəreɪt/', pos: 'v.', meaning: '合作；協作', collocation: 'collaborate with sb. on sth.', example: 'Our class will collaborate with a school in Japan on an environmental project.', exampleZh: '我們班將與日本一所學校合作進行環保專題。' },
+      authentic: { phonetic: '/ɔːˈθentɪk/', pos: 'adj.', meaning: '道地的；真實的；可信的', collocation: 'authentic cuisine / authentic experience', example: 'The night market is famous for its authentic Taiwanese street food.', exampleZh: '這個夜市以道地的台灣街頭小吃聞名。' },
+      innovative: { phonetic: '/ˈɪnəveɪtɪv/', pos: 'adj.', meaning: '創新的；革新的', collocation: 'innovative approach / innovative solution', example: 'The team proposed an innovative solution to reduce plastic waste.', exampleZh: '團隊提出了一個減少塑膠垃圾的創新解決方案。' },
+      abundant: { phonetic: '/əˈbʌndənt/', pos: 'adj.', meaning: '豐富的；充裕的', collocation: 'abundant resources / abundant evidence', example: 'Taiwan has abundant natural resources and diverse wildlife in its mountains.', exampleZh: '台灣山區擁有豐富的自然資源與多樣的野生動植物。' },
+      negotiate: { phonetic: '/nɪˈɡoʊʃieɪt/', pos: 'v.', meaning: '協商；談判', collocation: 'negotiate a deal / negotiate a compromise', example: 'Both sides agreed to negotiate a fair compromise before the deadline.', exampleZh: '雙方同意在截止日期前協商出一個公平的折衷方案。' },
+      sustain: { phonetic: '/səˈsteɪn/', pos: 'v.', meaning: '維持；支撐；承受', collocation: 'sustain growth / sustain energy', example: 'Regular exercise helps sustain high energy levels throughout the day.', exampleZh: '規律運動有助於一整天維持充沛的精力。' },
+      enthusiasm: { phonetic: '/ɪnˈθjuːziæzəm/', pos: 'n.', meaning: '熱情；熱忱', collocation: 'with genuine enthusiasm / spark enthusiasm', example: 'She spoke about her robotics club with genuine enthusiasm.', exampleZh: '她帶著真摯的熱情談論她的機器人社團。' },
+      inevitable: { phonetic: '/ɪnˈevɪtəbl/', pos: 'adj.', meaning: '不可避免的；必然的', collocation: 'an inevitable part / seem inevitable', example: 'Making mistakes is an inevitable part of learning a new language.', exampleZh: '犯錯是學習新語言過程中不可避免的一部分。' },
+      compromise: { phonetic: '/ˈkɑːmprəmaɪz/', pos: 'n./v.', meaning: '妥協；折衷方案', collocation: 'reach a compromise / compromise on sth.', example: 'After an hour of discussion, they finally reached a compromise.', exampleZh: '經過一小時的討論後，他們終於達成妥協。' },
+      emphasize: { phonetic: '/ˈemfəsaɪz/', pos: 'v.', meaning: '強調；著重', collocation: 'emphasize the importance of', example: 'The teacher emphasized the importance of reading example sentences aloud.', exampleZh: '老師強調了大聲朗讀例句的重要性。' },
+      curiosity: { phonetic: '/ˌkjʊriˈɑːsəti/', pos: 'n.', meaning: '好奇心；求知慾', collocation: 'out of curiosity / satisfy one\'s curiosity', example: 'Curiosity drives scientists to explore the mysteries of the universe.', exampleZh: '好奇心驅使科學家探索宇宙的奧秘。' },
+      efficient: { phonetic: '/ɪˈfɪʃnt/', pos: 'adj.', meaning: '有效率的；勝任的', collocation: 'energy-efficient / an efficient method', example: 'Using flashcards is an efficient way to review vocabulary on the bus.', exampleZh: '在公車上使用字卡是複習單字的有效方法。' },
+      accomplish: { phonetic: '/əˈkɑːmplɪʃ/', pos: 'v.', meaning: '完成；達成', collocation: 'accomplish a goal / accomplish a mission', example: 'With steady effort, you can accomplish all your study goals this semester.', exampleZh: '只要穩定努力，你就能達成這學期所有的學習目標。' },
+      ambitious: { phonetic: '/æmˈbɪʃəs/', pos: 'adj.', meaning: '有抱負的；雄心勃勃的', collocation: 'an ambitious goal / ambitious plan', example: 'He set an ambitious goal of memorizing thirty new words every week.', exampleZh: '他訂下每週背誦三十個新單字的遠大目標。' },
+      crucial: { phonetic: '/ˈkruːʃl/', pos: 'adj.', meaning: '至關重要的；決定性的', collocation: 'play a crucial role / crucial factor', example: 'Getting enough sleep before an exam is crucial for clear thinking.', exampleZh: '考前獲得充足睡眠對於保持清晰思考至關重要。' },
+      diversity: { phonetic: '/daɪˈvɜːrsəti/', pos: 'n.', meaning: '多樣性；多元化', collocation: 'cultural diversity / embrace diversity', example: 'Cultural diversity makes our society more creative and vibrant.', exampleZh: '文化多樣性讓我們的社會更具創意與活力。' },
+      evaluate: { phonetic: '/ɪˈvæljueɪt/', pos: 'v.', meaning: '評估；評價', collocation: 'evaluate the credibility / evaluate performance', example: 'We should carefully evaluate the credibility of online news sources.', exampleZh: '我們應該仔細評估網路新聞來源的可信度。' },
+      fluctuate: { phonetic: '/ˈflʌktʃueɪt/', pos: 'v.', meaning: '波動；起伏不定', collocation: 'fluctuate sharply / fluctuate between', example: 'Vegetable prices often fluctuate sharply after a major typhoon.', exampleZh: '大型颱風過後，蔬菜價格經常劇烈波動。' },
+      implement: { phonetic: '/ˈɪmplɪment/', pos: 'v.', meaning: '實施；執行', collocation: 'implement a policy / implement a plan', example: 'The school plans to implement a new recycling program next month.', exampleZh: '學校計畫在下個月實施新的資源回收方案。' },
+      motivate: { phonetic: '/ˈmoʊtɪveɪt/', pos: 'v.', meaning: '激勵；促使', collocation: 'motivate sb. to do sth.', example: 'Small daily rewards can motivate students to keep practicing English.', exampleZh: '每天的小獎勵能激勵學生持續練習英文。' },
+      obstacle: { phonetic: '/ˈɑːbstəkl/', pos: 'n.', meaning: '障礙；阻礙', collocation: 'overcome an obstacle / major obstacle', example: 'Lack of confidence is often the biggest obstacle to speaking English.', exampleZh: '缺乏自信往往是開口說英文的最大障礙。' },
+      perseverance: { phonetic: '/ˌpɜːrsəˈvɪrəns/', pos: 'n.', meaning: '毅力；堅持不懈', collocation: 'require perseverance / sheer perseverance', example: 'Her perseverance paid off when she won first place in the speech contest.', exampleZh: '當她在演講比賽獲得第一名時，她的毅力得到了回報。' },
+      significant: { phonetic: '/sɪɡˈnɪfɪkənt/', pos: 'adj.', meaning: '顯著的；重要的', collocation: 'significant improvement / statistically significant', example: 'There has been a significant improvement in his listening skills.', exampleZh: '他的聽力技巧有了顯著的進步。' },
+      transform: { phonetic: '/trænsˈfɔːrm/', pos: 'v.', meaning: '轉變；徹底改變', collocation: 'transform A into B', example: 'Artificial intelligence is rapidly transforming the way people learn.', exampleZh: '人工智慧正在迅速改變人們學習的方式。' },
+      contemporary: { phonetic: '/kənˈtempəreri/', pos: 'adj.', meaning: '當代的；現代的', collocation: 'contemporary art / contemporary society', example: 'The gallery focuses on contemporary Nordic architecture and design.', exampleZh: '這座藝廊專注於當代北歐建築與設計。' },
+      minimalist: { phonetic: '/ˈmɪnɪməlɪst/', pos: 'adj./n.', meaning: '極簡主義的；極簡主義者', collocation: 'minimalist aesthetic / minimalist lifestyle', example: 'A minimalist workspace helps reduce visual fatigue during long study sessions.', exampleZh: '極簡的工作空間有助於在長時間讀書時減少視覺疲勞。' },
+      distinguish: { phonetic: '/dɪˈstɪŋɡwɪʃ/', pos: 'v.', meaning: '區分；辨別', collocation: 'distinguish A from B', example: 'It is important to distinguish reliable facts from personal opinions.', exampleZh: '區分可靠的事實與個人意見非常重要。' },
+      accumulate: { phonetic: '/əˈkjuːmjəleɪt/', pos: 'v.', meaning: '累積；積聚', collocation: 'accumulate knowledge / accumulate experience', example: 'Reading ten minutes a day helps you accumulate vocabulary effortlessly.', exampleZh: '每天閱讀十分鐘能幫助你輕鬆累積單字量。' }
+    };
+
+    const STOP_WORDS = new Set([
+      'the','and','for','that','with','this','from','have','are','was','were','been','will','would','could','should',
+      'about','into','over','after','before','under','between','there','their','they','them','these','those','what',
+      'when','where','which','while','who','whom','whose','your','yours','ours','hers','his','its','not','but','you',
+      'she','him','her','our','out','all','any','can','had','has','did','does','done','page','unit','lesson','book','key','vocabulary'
+    ]);
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat-1', name: '龍騰高一 Unit 1' },
+      { id: 'cat-2', name: '學測高頻核心' },
+      { id: 'cat-3', name: '時事與科技' }
+    ];
+
+    const DEFAULT_WORDS = [
+      { id: 'w-1', word: 'resilient', ...BUILTIN_DICT.resilient, categoryId: 'cat-1', starred: true, mastered: false },
+      { id: 'w-2', word: 'perspective', ...BUILTIN_DICT.perspective, categoryId: 'cat-1', starred: false, mastered: true },
+      { id: 'w-3', word: 'enthusiasm', ...BUILTIN_DICT.enthusiasm, categoryId: 'cat-1', starred: false, mastered: false },
+      { id: 'w-4', word: 'curiosity', ...BUILTIN_DICT.curiosity, categoryId: 'cat-1', starred: true, mastered: false },
+      { id: 'w-5', word: 'authentic', ...BUILTIN_DICT.authentic, categoryId: 'cat-1', starred: false, mastered: false },
+      { id: 'w-6', word: 'abundant', ...BUILTIN_DICT.abundant, categoryId: 'cat-2', starred: true, mastered: false },
+      { id: 'w-7', word: 'inevitable', ...BUILTIN_DICT.inevitable, categoryId: 'cat-2', starred: false, mastered: false },
+      { id: 'w-8', word: 'emphasize', ...BUILTIN_DICT.emphasize, categoryId: 'cat-2', starred: false, mastered: true },
+      { id: 'w-9', word: 'accomplish', ...BUILTIN_DICT.accomplish, categoryId: 'cat-2', starred: false, mastered: false },
+      { id: 'w-10', word: 'compromise', ...BUILTIN_DICT.compromise, categoryId: 'cat-2', starred: true, mastered: false },
+      { id: 'w-11', word: 'innovative', ...BUILTIN_DICT.innovative, categoryId: 'cat-3', starred: false, mastered: false },
+      { id: 'w-12', word: 'collaborate', ...BUILTIN_DICT.collaborate, categoryId: 'cat-3', starred: false, mastered: false },
+      { id: 'w-13', word: 'efficient', ...BUILTIN_DICT.efficient, categoryId: 'cat-3', starred: true, mastered: false },
+      { id: 'w-14', word: 'sustain', ...BUILTIN_DICT.sustain, categoryId: 'cat-3', starred: false, mastered: false },
+      { id: 'w-15', word: 'negotiate', ...BUILTIN_DICT.negotiate, categoryId: 'cat-3', starred: false, mastered: false }
+    ];
+
+    // ==================== APP STATE ====================
+    let state = {
+      user: null, // { uid, email, name, mode: 'firebase'|'guest' }
+      lastSyncAt: null,
+      mobilePreview: false,
+      activeTab: 'bank',
+      selectedCat: 'all',
+      searchQuery: '',
+      statusFilter: 'all',
+      sortBy: 'newest',
+      blurMeaning: false,
+      categories: [],
+      words: [],
+      settings: {
+        dark: false,
+        accent: 'en-US',
+        rate: 1.0,
+        useHumanAudio: true,
+        voiceName: 'auto'
+      },
+      autoplayActive: false,
+      autoplayTimer: null,
+      autoplayIdx: 0,
+      autoplayQueue: [],
+      autoplayCurrentId: null,
+      fcCat: 'all',
+      fcStarOnly: false,
+      fcUnmasteredOnly: false,
+      fcList: [],
+      fcIndex: 0,
+      fcFlipped: false,
+      quizMode: 'en-to-zh',
+      quizCount: 10,
+      quizQuestions: [],
+      quizIndex: 0,
+      quizCorrect: 0,
+      quizWrongList: [],
+      quizAnswered: false,
+      candidates: [],
+      stagedWords: [],
+      ocrImage: null,
+      ocrRotation: 0,
+      cropRect: null,
+      isDrawingCrop: false,
+      cropStart: null
+    };
+
+    // ==================== PERSISTENCE & REAL-TIME FIRESTORE SYNC ====================
+    function getStorageKey() {
+      if (state.user && state.user.uid) return `vocabgo_uid_${state.user.uid}`;
+      return 'vocabgo_data_v1';
+    }
+
+    function loadGuestSession() {
+      try {
+        const raw = localStorage.getItem('vocabgo_guest_session');
+        if (raw) state.user = JSON.parse(raw);
+      } catch (e) {}
+    }
+
+    function saveGuestSession() {
+      try {
+        if (state.user && state.user.mode === 'guest') {
+          localStorage.setItem('vocabgo_guest_session', JSON.stringify(state.user));
+        } else {
+          localStorage.removeItem('vocabgo_guest_session');
+        }
+      } catch (e) {}
+    }
+
+    function loadLocalState() {
+      try {
+        const saved = localStorage.getItem(getStorageKey()) || localStorage.getItem('vocabgo_data_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.categories = (Array.isArray(parsed.categories) && parsed.categories.length > 0)
+            ? parsed.categories
+            : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+          state.words = (Array.isArray(parsed.words) && parsed.words.length > 0)
+            ? parsed.words
+            : JSON.parse(JSON.stringify(DEFAULT_WORDS));
+          state.words.forEach(w => {
+            const key = (w.word || '').toLowerCase();
+            if (!w.collocation && BUILTIN_DICT[key]?.collocation) {
+              w.collocation = BUILTIN_DICT[key].collocation;
+            }
+          });
+          if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+          state.lastSyncAt = parsed.updatedAt || Date.now();
+        } else {
+          state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+          state.words = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+          state.lastSyncAt = Date.now();
+        }
+      } catch (e) {
+        state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        state.words = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+      }
+      applyTheme();
+    }
+
+    function pushStateToCloud(immediate) {
+      if (!fbDb || !state.user || state.user.mode !== 'firebase' || !state.user.uid) return;
+      const doPush = async () => {
+        try {
+          const docRef = fbDb.collection('users').doc(state.user.uid).collection('vocabgo').doc('main');
+          await docRef.set({
+            categories: state.categories,
+            words: state.words,
+            settings: state.settings,
+            updatedAt: state.lastSyncAt || Date.now()
+          }, { merge: true });
+          updateSyncUI('已同步');
+        } catch (err) {
+          updateSyncUI('同步暫停');
+        }
+      };
+      clearTimeout(cloudSaveTimer);
+      if (immediate) doPush();
+      else cloudSaveTimer = setTimeout(doPush, 500);
+    }
+
+    function attachCloudListener(uid) {
+      if (fbUnsubscribeSnapshot) {
+        fbUnsubscribeSnapshot();
+        fbUnsubscribeSnapshot = null;
+      }
+      if (!fbDb || !uid) return;
+      const docRef = fbDb.collection('users').doc(uid).collection('vocabgo').doc('main');
+      fbUnsubscribeSnapshot = docRef.onSnapshot(snap => {
+        if (!snap.exists) {
+          // First login: seed cloud with current local data
+          pushStateToCloud(true);
+          return;
+        }
+        const data = snap.data();
+        if (!data) return;
+        // Apply cloud data if newer or first load
+        if (!state.lastSyncAt || (data.updatedAt && data.updatedAt >= state.lastSyncAt)) {
+          isApplyingCloudUpdate = true;
+          if (Array.isArray(data.categories) && data.categories.length > 0) state.categories = data.categories;
+          if (Array.isArray(data.words)) state.words = data.words;
+          if (data.settings) state.settings = { ...state.settings, ...data.settings };
+          state.lastSyncAt = data.updatedAt || Date.now();
+          applyTheme();
+          try {
+            localStorage.setItem(getStorageKey(), JSON.stringify({
+              categories: state.categories,
+              words: state.words,
+              settings: state.settings,
+              updatedAt: state.lastSyncAt
+            }));
+          } catch (e) {}
+          if (state.activeTab === 'bank') renderBank();
+          if (state.activeTab === 'cards') renderFlashcard();
+          updateSyncUI('雲端已同步');
+          isApplyingCloudUpdate = false;
+        }
+      }, () => {
+        updateSyncUI('離線本機');
+      });
+    }
+
+    function saveState() {
+      if (isApplyingCloudUpdate) return;
+      state.lastSyncAt = Date.now();
+      const payload = {
+        categories: state.categories,
+        words: state.words,
+        settings: state.settings,
+        updatedAt: state.lastSyncAt
+      };
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(payload));
+        localStorage.setItem('vocabgo_data_v1', JSON.stringify(payload));
+      } catch (e) {}
+      if (state.user && state.user.mode === 'firebase') {
+        updateSyncUI('同步中...');
+        pushStateToCloud(false);
+      } else {
+        updateSyncUI();
+      }
+    }
+
+    function applyTheme() {
+      const dark = !!state.settings.dark;
+      document.documentElement.classList.toggle('dark', dark);
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', dark ? '#161917' : '#F3F1EC');
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '剛剛';
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function updateSyncUI(customStatus) {
+      const dot = document.getElementById('header-sync-dot');
+      const emailEl = document.getElementById('settings-account-email');
+      const badgeEl = document.getElementById('settings-sync-badge');
+      const lastEl = document.getElementById('settings-last-sync');
+
+      if (!state.user || state.user.mode === 'guest') {
+        if (dot) dot.classList.add('hidden');
+        if (emailEl) emailEl.textContent = '訪客模式（僅本機儲存）';
+        if (badgeEl) badgeEl.textContent = '本機模式';
+      } else {
+        if (dot) dot.classList.remove('hidden');
+        if (emailEl) emailEl.textContent = state.user.name ? `${state.user.name} (${state.user.email})` : state.user.email;
+        if (badgeEl) badgeEl.textContent = customStatus || '雲端已同步';
+      }
+      if (lastEl) lastEl.textContent = `上次同步：${formatTime(state.lastSyncAt)}`;
+    }
+
+    function renderAuthOrApp() {
+      const authView = document.getElementById('view-auth');
+      const mainWrap = document.getElementById('app-main-wrap');
+      if (!state.user) {
+        authView.classList.remove('hidden');
+        mainWrap.classList.add('hidden');
+      } else {
+        authView.classList.add('hidden');
+        mainWrap.classList.remove('hidden');
+        loadLocalState();
+        updateSyncUI();
+        switchTab(state.activeTab || 'bank');
+      }
+      lucide.createIcons();
+    }
+
+    function setMobilePreview(enabled) {
+      state.mobilePreview = !!enabled;
+      document.body.classList.toggle('mobile-preview-mode', state.mobilePreview);
+      const bar = document.getElementById('preview-exit-bar');
+      bar.classList.toggle('hidden', !state.mobilePreview);
+      bar.classList.toggle('flex', state.mobilePreview);
+      lucide.createIcons();
+    }
+
+    // ==================== GOOGLE SIGN-IN ====================
+    async function handleGoogleLogin() {
+      const errBox = document.getElementById('auth-error-box');
+      const label = document.getElementById('google-login-label');
+      errBox.classList.add('hidden');
+
+      if (!fbAuth) {
+        errBox.textContent = 'Firebase 登入模組尚未載入，請確認網路連線，或先點下方「略過登入」使用本機模式。';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      label.textContent = '正在開啟 Google 登入...';
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+
+      const isStandaloneIos = window.navigator.standalone === true;
+      try {
+        if (isStandaloneIos) {
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          await fbAuth.signInWithPopup(provider);
+        }
+      } catch (err) {
+        label.textContent = '使用 Google 帳號登入';
+        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+          try {
+            await fbAuth.signInWithRedirect(provider);
+            return;
+          } catch (e2) {}
+        }
+        if (err && err.code === 'auth/unauthorized-domain') {
+          errBox.textContent = '目前網域尚未加入 Firebase 授權名單。部署到 Cloudflare Pages 後，請到 Firebase Console → Authentication → Settings → Authorized domains 加入你的網址（目前可先點下方「略過登入」預覽）。';
+        } else if (err && err.code === 'auth/popup-closed-by-user') {
+          errBox.textContent = '已取消 Google 登入視窗。';
+        } else {
+          errBox.textContent = `登入遇到問題（${err?.code || 'unknown'}）。如果目前在預覽視窗中，請先部署成網址或點下方「略過登入」體驗。`;
+        }
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    // ==================== TOAST ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      inner.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // ==================== SPEECH & SOUND EFFECTS ====================
+    const humanAudioCache = new Map();
+    let activeAudioEl = null;
+    let speakSequenceId = 0;
+
+    const NOVELTY_VOICE_RE = /albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|eddy|flo|fred|good news|grandma|grandpa|hysterical|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|espeak/i;
+
+    function scoreVoice(v, preferredAccent) {
+      const name = v.name || '';
+      const lang = (v.lang || '').toLowerCase();
+      if (!lang.startsWith('en')) return -999;
+      if (NOVELTY_VOICE_RE.test(name)) return -500;
+      let score = 0;
+      if (lang === preferredAccent.toLowerCase()) score += 35;
+      else if (lang.startsWith(preferredAccent.slice(0, 2).toLowerCase())) score += 10;
+      if (/natural|neural|online/i.test(name)) score += 110;
+      if (/google/i.test(name)) score += 95;
+      if (/premium|enhanced|siri/i.test(name)) score += 90;
+      if (/aria|jenny|guy|sonia|libby|ryan|samantha|daniel|karen|moira|serena|ava|allison|zoe|tessa|alex|natasha/i.test(name)) score += 65;
+      if (/compact|david|zira|mark|hazel|george/i.test(name)) score -= 35;
+      if (!v.localService) score += 15;
+      return score;
+    }
+
+    function getRankedEnglishVoices(accent) {
+      if (!('speechSynthesis' in window)) return [];
+      const voices = window.speechSynthesis.getVoices() || [];
+      return voices
+        .filter(v => (v.lang || '').toLowerCase().startsWith('en') && !NOVELTY_VOICE_RE.test(v.name || ''))
+        .sort((a, b) => scoreVoice(b, accent) - scoreVoice(a, accent));
+    }
+
+    function pickBestVoice(accent) {
+      const ranked = getRankedEnglishVoices(accent);
+      if (ranked.length === 0) return null;
+      if (state.settings.voiceName && state.settings.voiceName !== 'auto') {
+        const chosen = ranked.find(v => v.name === state.settings.voiceName);
+        if (chosen) return chosen;
+      }
+      return ranked[0];
+    }
+
+    function stopAllAudio() {
+      speakSequenceId++;
+      if (activeAudioEl) {
+        try { activeAudioEl.pause(); activeAudioEl.currentTime = 0; } catch (e) {}
+        activeAudioEl = null;
+      }
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    async function fetchHumanWordAudioUrl(word, accent) {
+      const clean = word.trim().toLowerCase();
+      const cacheKey = `${clean}|${accent}`;
+      if (humanAudioCache.has(cacheKey)) return humanAudioCache.get(cacheKey);
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2200);
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) { humanAudioCache.set(cacheKey, null); return null; }
+        const data = await res.json();
+        const urls = [];
+        (data || []).forEach(entry => {
+          (entry.phonetics || []).forEach(p => {
+            if (p.audio && /^https?:\/\//i.test(p.audio)) urls.push(p.audio);
+          });
+        });
+        if (urls.length === 0) { humanAudioCache.set(cacheKey, null); return null; }
+        const preferTag = accent === 'en-GB' ? '-uk' : '-us';
+        const best = urls.find(u => u.toLowerCase().includes(preferTag)) || urls[0];
+        humanAudioCache.set(cacheKey, best);
+        return best;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function speakWithTTS(text, seqId, onEnd) {
+      if (seqId !== speakSequenceId) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀功能');
+        if (onEnd) onEnd();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const accent = state.settings.accent || 'en-US';
+        utter.lang = accent;
+        utter.rate = state.settings.rate || 1.0;
+        utter.pitch = 1.0;
+        const bestVoice = pickBestVoice(accent);
+        if (bestVoice) utter.voice = bestVoice;
+        utter.onend = () => { if (seqId === speakSequenceId && onEnd) onEnd(); };
+        utter.onerror = () => { if (seqId === speakSequenceId && onEnd) onEnd(); };
+        window.speechSynthesis.speak(utter);
+      } catch (e) { if (onEnd) onEnd(); }
+    }
+
+    async function speakText(text, onEnd) {
+      if (!text) { if (onEnd) onEnd(); return; }
+      stopAllAudio();
+      const seqId = speakSequenceId;
+      const trimmed = text.trim();
+      const isSingleWord = /^[a-zA-Z][a-zA-Z'-]{0,28}$/.test(trimmed);
+
+      if (isSingleWord && state.settings.useHumanAudio !== false) {
+        const audioUrl = await fetchHumanWordAudioUrl(trimmed, state.settings.accent || 'en-US');
+        if (seqId !== speakSequenceId) return;
+        if (audioUrl) {
+          try {
+            const audio = new Audio(audioUrl);
+            audio.playbackRate = Math.min(1.5, Math.max(0.6, state.settings.rate || 1.0));
+            activeAudioEl = audio;
+            let settled = false;
+            audio.onended = () => { if (!settled && seqId === speakSequenceId) { settled = true; if (onEnd) onEnd(); } };
+            audio.onerror = () => { if (!settled && seqId === speakSequenceId) { settled = true; speakWithTTS(trimmed, seqId, onEnd); } };
+            await audio.play();
+            return;
+          } catch (e) {}
+        }
+      }
+      speakWithTTS(trimmed, seqId, onEnd);
+    }
+
+    function playFeedbackTone(isCorrect) {
+      if (!document.getElementById('quiz-sound-toggle').checked) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = isCorrect ? [523.25, 659.25] : [311.13, 261.63];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.linearRampToValueAtTime(0.045, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.08 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    // ==================== HELPERS ====================
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function getCategoryById(id) {
+      return state.categories.find(c => c.id === id) || { id: 'uncat', name: '未分類' };
+    }
+
+    function getFilteredWords() {
+      const q = state.searchQuery.trim().toLowerCase();
+      let list = state.words.filter(w => {
+        if (state.selectedCat !== 'all' && w.categoryId !== state.selectedCat) return false;
+        if (state.statusFilter === 'starred' && !w.starred) return false;
+        if (state.statusFilter === 'mastered' && !w.mastered) return false;
+        if (state.statusFilter === 'unmastered' && w.mastered) return false;
+        if (q) {
+          const hay = `${w.word} ${w.meaning} ${w.collocation || ''} ${w.example} ${w.exampleZh}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (state.sortBy === 'az') list = [...list].sort((a, b) => a.word.localeCompare(b.word));
+      else if (state.sortBy === 'unmastered-first') list = [...list].sort((a, b) => Number(a.mastered) - Number(b.mastered));
+      return list;
+    }
+
+    // ==================== TAB NAVIGATION ====================
+    function switchTab(tab) {
+      stopAutoplay();
+      state.activeTab = tab;
+      ['bank', 'cards', 'quiz'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('dark:bg-stonewall-900', active);
+        btn.classList.toggle('text-forest-700', active);
+        btn.classList.toggle('dark:text-forest-300', active);
+        btn.classList.toggle('shadow-gallery', active);
+        btn.classList.toggle('text-stonewall-600', !active);
+        btn.classList.toggle('dark:text-stonewall-400', !active);
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-forest-600', active);
+        btn.classList.toggle('dark:text-forest-300', active);
+        btn.classList.toggle('text-stonewall-500', !active);
+      });
+      if (tab === 'bank') renderBank();
+      if (tab === 'cards') initFlashcards();
+      if (tab === 'quiz') renderQuizSetup();
+    }
+
+    // ==================== RENDER BANK ====================
+    function renderStats() {
+      const total = state.words.length;
+      const mastered = state.words.filter(w => w.mastered).length;
+      const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-starred').textContent = state.words.filter(w => w.starred).length;
+      document.getElementById('stat-mastered').textContent = mastered;
+      document.getElementById('stat-mastered-pct').textContent = `${pct}%`;
+      document.getElementById('stat-cats').textContent = state.categories.length;
+      document.getElementById('stat-progress-bar').style.width = `${pct}%`;
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills');
+      const allActive = state.selectedCat === 'all';
+      let html = `
+        <button data-cat="all" class="cat-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+          allActive
+            ? 'bg-forest-600 dark:bg-forest-500 text-stonewall-50 border-forest-600 dark:border-forest-500'
+            : 'bg-stonewall-100 dark:bg-stonewall-800 text-stonewall-700 dark:text-stonewall-300 border-stonewall-300/80 dark:border-stonewall-700 hover:border-forest-400'
+        }">全部 (${state.words.length})</button>
+      `;
+      state.categories.forEach(c => {
+        const count = state.words.filter(w => w.categoryId === c.id).length;
+        const active = state.selectedCat === c.id;
+        html += `
+          <button data-cat="${escapeHtml(c.id)}" class="cat-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium border flex items-center gap-1.5 transition-all ${
+            active
+              ? 'bg-forest-600 dark:bg-forest-500 text-stonewall-50 border-forest-600 dark:border-forest-500'
+              : 'bg-white dark:bg-stonewall-800/70 text-stonewall-700 dark:text-stonewall-200 border-stonewall-300/90 dark:border-stonewall-700 hover:border-forest-400'
+          }">
+            <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-stonewall-50' : 'bg-forest-500/70'}"></span>
+            ${escapeHtml(c.name)} (${count})
+          </button>
+        `;
+      });
+      container.innerHTML = html;
+      container.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => { state.selectedCat = btn.dataset.cat; renderBank(); });
+      });
+    }
+
+    function renderBank() {
+      renderStats();
+      renderCategoryPills();
+
+      const blurBtn = document.getElementById('btn-blur-meaning');
+      blurBtn.classList.toggle('border-forest-600', state.blurMeaning);
+      blurBtn.classList.toggle('bg-forest-50', state.blurMeaning);
+      blurBtn.classList.toggle('dark:bg-forest-900/50', state.blurMeaning);
+      blurBtn.classList.toggle('text-forest-700', state.blurMeaning);
+      blurBtn.classList.toggle('dark:text-forest-300', state.blurMeaning);
+
+      const list = getFilteredWords();
+      const container = document.getElementById('word-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-3xl p-12 text-center space-y-2.5 shadow-gallery">
+            <div class="w-11 h-11 rounded-2xl bg-stonewall-100 dark:bg-stonewall-800 text-stonewall-500 mx-auto flex items-center justify-center">
+              <i data-lucide="search-x" class="w-5 h-5"></i>
+            </div>
+            <p class="font-medium text-stonewall-700 dark:text-stonewall-200">找不到符合條件的單字</p>
+            <p class="text-xs text-stonewall-500">試著切換分類、調整篩選，或點擊右上角「拍照 / 新增」建立新單字。</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = list.map(w => {
+        const cat = getCategoryById(w.categoryId);
+        const isPlaying = state.autoplayActive && state.autoplayCurrentId === w.id;
+        return `
+          <article data-id="${escapeHtml(w.id)}" class="word-card bg-white dark:bg-stonewall-900 border ${isPlaying ? 'border-forest-600 ring-2 ring-forest-600/20' : 'border-stonewall-300/90 dark:border-stonewall-800 hover:border-stonewall-400 dark:hover:border-stonewall-700'} rounded-2xl p-4 sm:p-6 transition-all shadow-gallery hover:shadow-gallery-hover">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-baseline gap-2">
+                  <h3 class="text-xl sm:text-2xl font-serif font-semibold tracking-tight text-stonewall-900 dark:text-stonewall-50">${escapeHtml(w.word)}</h3>
+                  ${w.phonetic ? `<span class="text-xs sm:text-sm font-mono text-stonewall-500 dark:text-stonewall-400">${escapeHtml(w.phonetic)}</span>` : ''}
+                  ${w.pos ? `<span class="px-2 py-0.5 rounded-md bg-stonewall-100 dark:bg-stonewall-800 text-stonewall-600 dark:text-stonewall-300 text-xs font-medium">${escapeHtml(w.pos)}</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-forest-50 dark:bg-forest-900/50 text-forest-700 dark:text-forest-300">${escapeHtml(cat.name)}</span>
+                </div>
+                <p class="word-meaning text-sm sm:text-base font-medium text-forest-700 dark:text-forest-300 inline-block ${state.blurMeaning ? 'meaning-blur' : ''}" title="${state.blurMeaning ? '點擊顯示中文釋義' : ''}">${escapeHtml(w.meaning)}</p>
+                ${w.collocation ? `<div class="text-xs text-stonewall-500 dark:text-stonewall-400 flex flex-wrap items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-stonewall-100 dark:bg-stonewall-800 text-[10px] font-medium text-stonewall-600 dark:text-stonewall-300">搭配</span><span>${escapeHtml(w.collocation)}</span></div>` : ''}
+              </div>
+              <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                <button class="act-speak p-2 rounded-xl bg-forest-50 dark:bg-forest-900/50 text-forest-700 dark:text-forest-300 hover:bg-forest-100 dark:hover:bg-forest-900 transition-colors" title="朗讀單字">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button class="act-star p-2 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800 transition-colors ${w.starred ? 'text-ochre-500' : 'text-stonewall-400'}" title="星號收藏">
+                  <i data-lucide="star" class="w-4 h-4 ${w.starred ? 'fill-ochre-500' : ''}"></i>
+                </button>
+                <button class="act-master p-2 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800 transition-colors ${w.mastered ? 'text-forest-600 dark:text-forest-300' : 'text-stonewall-400'}" title="標記已記熟">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </button>
+                <button class="act-edit p-2 rounded-xl text-stonewall-400 hover:text-stonewall-700 dark:hover:text-stonewall-200 hover:bg-stonewall-100 dark:hover:bg-stonewall-800 transition-colors" title="編輯">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button class="act-del p-2 rounded-xl text-stonewall-400 hover:text-clay-500 hover:bg-clay-50 dark:hover:bg-clay-500/10 transition-colors" title="刪除">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            ${w.example ? `
+              <div class="mt-3 pt-3 border-t border-stonewall-200/80 dark:border-stonewall-800 flex items-start justify-between gap-2.5">
+                <div class="space-y-1 text-xs sm:text-sm">
+                  <p class="text-stonewall-800 dark:text-stonewall-200 leading-relaxed">${highlightWord(w.example, w.word)}</p>
+                  ${w.exampleZh ? `<p class="text-stonewall-500 dark:text-stonewall-400 ${state.blurMeaning ? 'meaning-blur' : ''}">${escapeHtml(w.exampleZh)}</p>` : ''}
+                </div>
+                <button class="act-speak-ex shrink-0 px-2.5 py-1 rounded-lg bg-stonewall-100 dark:bg-stonewall-800 hover:bg-forest-50 dark:hover:bg-forest-900/50 text-stonewall-600 dark:text-stonewall-300 hover:text-forest-700 dark:hover:text-forest-300 text-xs font-medium flex items-center gap-1 transition-colors" title="朗讀例句">
+                  <i data-lucide="volume-1" class="w-3.5 h-3.5"></i> 例句
+                </button>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+
+      container.querySelectorAll('.word-card').forEach(card => {
+        const id = card.dataset.id;
+        const wordObj = state.words.find(x => x.id === id);
+        if (!wordObj) return;
+        card.querySelectorAll('.meaning-blur').forEach(el => {
+          el.addEventListener('click', () => el.classList.toggle('revealed'));
+        });
+        card.querySelector('.act-speak').addEventListener('click', () => speakText(wordObj.word));
+        const exBtn = card.querySelector('.act-speak-ex');
+        if (exBtn) exBtn.addEventListener('click', () => speakText(wordObj.example));
+        card.querySelector('.act-star').addEventListener('click', () => {
+          wordObj.starred = !wordObj.starred;
+          saveState();
+          renderBank();
+        });
+        card.querySelector('.act-master').addEventListener('click', () => {
+          wordObj.mastered = !wordObj.mastered;
+          saveState();
+          renderBank();
+        });
+        card.querySelector('.act-edit').addEventListener('click', () => openEditModal(wordObj));
+        card.querySelector('.act-del').addEventListener('click', () => {
+          state.words = state.words.filter(x => x.id !== id);
+          saveState();
+          renderBank();
+          showToast(`已刪除「${wordObj.word}」`);
+        });
+      });
+    }
+
+    function highlightWord(sentence, word) {
+      const safe = escapeHtml(sentence);
+      if (!word) return safe;
+      const escapedW = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedW}\\w*)`, 'gi');
+      return safe.replace(regex, '<mark class="bg-forest-100 dark:bg-forest-900/70 text-forest-800 dark:text-forest-200 px-1 rounded font-medium">$1</mark>');
+    }
+
+    // ==================== CONTINUOUS AUTOPLAY ====================
+    function startAutoplay() {
+      const list = getFilteredWords();
+      if (list.length === 0) { showToast('目前清單沒有單字可朗讀'); return; }
+      state.autoplayActive = true;
+      state.autoplayQueue = list;
+      state.autoplayIdx = 0;
+      document.getElementById('autoplay-bar').classList.remove('hidden');
+      document.getElementById('autoplay-label').textContent = '停止朗讀';
+      playNextInQueue();
+    }
+
+    function playNextInQueue() {
+      if (!state.autoplayActive) return;
+      if (state.autoplayIdx >= state.autoplayQueue.length) {
+        stopAutoplay();
+        showToast('連續朗讀已完成');
+        return;
+      }
+      const item = state.autoplayQueue[state.autoplayIdx];
+      state.autoplayCurrentId = item.id;
+      document.getElementById('autoplay-current').textContent = `${item.word} — ${item.meaning} (${state.autoplayIdx + 1}/${state.autoplayQueue.length})`;
+      renderBank();
+      const cardEl = document.querySelector(`.word-card[data-id="${CSS.escape(item.id)}"]`);
+      if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      const includeEx = document.getElementById('autoplay-include-ex').checked;
+      speakText(item.word, () => {
+        if (!state.autoplayActive) return;
+        state.autoplayTimer = setTimeout(() => {
+          if (!state.autoplayActive) return;
+          if (includeEx && item.example) {
+            speakText(item.example, () => {
+              if (!state.autoplayActive) return;
+              state.autoplayTimer = setTimeout(() => { state.autoplayIdx++; playNextInQueue(); }, 850);
+            });
+          } else {
+            state.autoplayIdx++;
+            playNextInQueue();
+          }
+        }, 650);
+      });
+    }
+
+    function stopAutoplay() {
+      state.autoplayActive = false;
+      state.autoplayCurrentId = null;
+      clearTimeout(state.autoplayTimer);
+      stopAllAudio();
+      document.getElementById('autoplay-bar').classList.add('hidden');
+      document.getElementById('autoplay-label').textContent = '連續朗讀';
+      if (state.activeTab === 'bank' && state.user) renderBank();
+    }
+
+    // ==================== FLASHCARDS ====================
+    function initFlashcards() {
+      const sel = document.getElementById('fc-cat-select');
+      sel.innerHTML = `<option value="all">全部分類 (${state.words.length})</option>` +
+        state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      sel.value = state.fcCat;
+      rebuildFlashcardList(false);
+    }
+
+    function rebuildFlashcardList(shuffle) {
+      let items = state.words.filter(w => {
+        if (state.fcCat !== 'all' && w.categoryId !== state.fcCat) return false;
+        if (state.fcStarOnly && !w.starred) return false;
+        if (state.fcUnmasteredOnly && w.mastered) return false;
+        return true;
+      });
+      if (shuffle) items = [...items].sort(() => Math.random() - 0.5);
+      state.fcList = items;
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const stage = document.getElementById('fc-stage');
+      const empty = document.getElementById('fc-empty');
+
+      const starFilterBtn = document.getElementById('fc-star-only');
+      starFilterBtn.classList.toggle('bg-ochre-50', state.fcStarOnly);
+      starFilterBtn.classList.toggle('border-ochre-500', state.fcStarOnly);
+      starFilterBtn.classList.toggle('text-ochre-600', state.fcStarOnly);
+
+      const unmBtn = document.getElementById('fc-unmastered-only');
+      unmBtn.classList.toggle('bg-forest-50', state.fcUnmasteredOnly);
+      unmBtn.classList.toggle('dark:bg-forest-900/50', state.fcUnmasteredOnly);
+      unmBtn.classList.toggle('border-forest-600', state.fcUnmasteredOnly);
+      unmBtn.classList.toggle('text-forest-700', state.fcUnmasteredOnly);
+      unmBtn.classList.toggle('dark:text-forest-300', state.fcUnmasteredOnly);
+
+      if (state.fcList.length === 0) {
+        stage.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+      stage.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      const w = state.fcList[state.fcIndex];
+      const cat = getCategoryById(w.categoryId);
+
+      document.getElementById('fc-counter').textContent = `${state.fcIndex + 1} / ${state.fcList.length}`;
+      document.getElementById('fc-progress-bar').style.width = `${((state.fcIndex + 1) / state.fcList.length) * 100}%`;
+      document.getElementById('fc-category-badge').textContent = cat.name;
+      document.getElementById('fc-pos').textContent = w.pos || 'vocab';
+      document.getElementById('fc-word').textContent = w.word;
+      document.getElementById('fc-phonetic').textContent = w.phonetic || '';
+      document.getElementById('fc-back-word').textContent = `${w.word} ${w.pos || ''}`;
+      document.getElementById('fc-meaning').textContent = w.meaning;
+
+      const collWrap = document.getElementById('fc-collocation-wrap');
+      if (w.collocation) {
+        collWrap.classList.remove('hidden');
+        document.getElementById('fc-collocation').textContent = `常見搭配：${w.collocation}`;
+      } else collWrap.classList.add('hidden');
+
+      document.getElementById('fc-example').textContent = w.example || '尚無例句，可在單字庫編輯補充。';
+      document.getElementById('fc-example-zh').textContent = w.exampleZh || '';
+      document.getElementById('fc-card-inner').classList.toggle('rotate-y-180', state.fcFlipped);
+      document.getElementById('fc-star-btn').innerHTML = `<i data-lucide="star" class="w-5 h-5 ${w.starred ? 'text-ochre-500 fill-ochre-500' : 'text-stonewall-400'}"></i>`;
+
+      const masterBtn = document.getElementById('fc-toggle-master');
+      if (w.mastered) {
+        masterBtn.className = 'flex-1 py-3 px-3 sm:px-4 rounded-2xl font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 bg-forest-600 text-stonewall-50 shadow-gallery transition-all';
+        document.getElementById('fc-master-text').textContent = '已記熟（取消）';
+      } else {
+        masterBtn.className = 'flex-1 py-3 px-3 sm:px-4 rounded-2xl font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 bg-forest-50 dark:bg-forest-900/50 text-forest-700 dark:text-forest-300 border border-forest-200 dark:border-forest-800 hover:bg-forest-100 transition-all';
+        document.getElementById('fc-master-text').textContent = '標記已記熟';
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== QUIZ ENGINE ====================
+    function renderQuizSetup() {
+      document.getElementById('quiz-setup').classList.remove('hidden');
+      document.getElementById('quiz-active').classList.add('hidden');
+      document.getElementById('quiz-result').classList.add('hidden');
+
+      const scope = document.getElementById('quiz-scope');
+      const starredCount = state.words.filter(w => w.starred).length;
+      const unmasteredCount = state.words.filter(w => !w.mastered).length;
+      scope.innerHTML = `
+        <option value="all">全部單字 (${state.words.length} 字)</option>
+        <option value="unmastered">僅未記熟 (${unmasteredCount} 字)</option>
+        <option value="starred">僅星號收藏 (${starredCount} 字)</option>
+        ${state.categories.map(c => `<option value="${escapeHtml(c.id)}">分類：${escapeHtml(c.name)} (${state.words.filter(w => w.categoryId === c.id).length} 字)</option>`).join('')}
+      `;
+
+      document.querySelectorAll('.quiz-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === state.quizMode;
+        btn.classList.toggle('border-forest-600', active);
+        btn.classList.toggle('bg-forest-50', active);
+        btn.classList.toggle('dark:bg-forest-900/40', active);
+        btn.classList.toggle('border-stonewall-300', !active);
+        btn.classList.toggle('dark:border-stonewall-700', !active);
+      });
+
+      document.querySelectorAll('.quiz-count-btn').forEach(btn => {
+        const active = Number(btn.dataset.count) === state.quizCount;
+        btn.classList.toggle('bg-forest-600', active);
+        btn.classList.toggle('text-stonewall-50', active);
+        btn.classList.toggle('border-forest-600', active);
+        btn.classList.toggle('border-stonewall-300', !active);
+        btn.classList.toggle('dark:border-stonewall-700', !active);
+      });
+    }
+
+    function startQuiz(customPool) {
+      let pool = customPool;
+      if (!pool) {
+        const scope = document.getElementById('quiz-scope').value;
+        if (scope === 'all') pool = [...state.words];
+        else if (scope === 'unmastered') pool = state.words.filter(w => !w.mastered);
+        else if (scope === 'starred') pool = state.words.filter(w => w.starred);
+        else pool = state.words.filter(w => w.categoryId === scope);
+      }
+      if (state.quizMode === 'cloze') {
+        const withEx = pool.filter(w => w.example && w.example.toLowerCase().includes(w.word.toLowerCase()));
+        if (withEx.length > 0) pool = withEx;
+      }
+      if (pool.length === 0) { showToast('此範圍內沒有足夠的單字可進行測驗'); return; }
+
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      state.quizQuestions = shuffled.slice(0, Math.min(state.quizCount, shuffled.length));
+      state.quizIndex = 0;
+      state.quizCorrect = 0;
+      state.quizWrongList = [];
+      state.quizAnswered = false;
+
+      document.getElementById('quiz-setup').classList.add('hidden');
+      document.getElementById('quiz-result').classList.add('hidden');
+      document.getElementById('quiz-active').classList.remove('hidden');
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const q = state.quizQuestions[state.quizIndex];
+      state.quizAnswered = false;
+      const total = state.quizQuestions.length;
+      document.getElementById('quiz-progress-text').textContent = `${state.quizIndex + 1} / ${total}`;
+      document.getElementById('quiz-progress-bar').style.width = `${(state.quizIndex / total) * 100}%`;
+
+      const modeLabels = { 'en-to-zh': '看英選中', 'zh-to-en': '看中選英', 'spelling': '聽音拼字', 'cloze': '例句克漏字' };
+      document.getElementById('quiz-q-badge').textContent = modeLabels[state.quizMode];
+      document.getElementById('quiz-feedback').classList.add('hidden');
+
+      const optionsBox = document.getElementById('quiz-options');
+      const spellingForm = document.getElementById('quiz-spelling-form');
+      const promptEl = document.getElementById('quiz-prompt');
+      const subEl = document.getElementById('quiz-subprompt');
+      document.getElementById('quiz-speak-btn').onclick = () => speakText(q.word);
+
+      if (state.quizMode === 'spelling') {
+        optionsBox.classList.add('hidden');
+        spellingForm.classList.remove('hidden');
+        promptEl.textContent = q.meaning;
+        subEl.textContent = `${q.pos || ''} ${q.phonetic || ''}`;
+        const input = document.getElementById('quiz-spelling-input');
+        input.value = '';
+        input.disabled = false;
+        document.getElementById('quiz-spelling-submit').disabled = false;
+        document.getElementById('quiz-spelling-hint').textContent = `提示：共 ${q.word.length} 個字母，開頭為「${q.word[0]}」`;
+        setTimeout(() => input.focus(), 50);
+        if (document.getElementById('quiz-sound-toggle').checked) speakText(q.word);
+        return;
+      }
+
+      optionsBox.classList.remove('hidden');
+      spellingForm.classList.add('hidden');
+
+      if (state.quizMode === 'en-to-zh') {
+        promptEl.textContent = q.word;
+        subEl.textContent = `${q.pos || ''} ${q.phonetic || ''}`;
+        if (document.getElementById('quiz-sound-toggle').checked) speakText(q.word);
+      } else if (state.quizMode === 'zh-to-en') {
+        promptEl.textContent = q.meaning;
+        subEl.textContent = q.pos ? `詞性：${q.pos}` : '';
+      } else if (state.quizMode === 'cloze') {
+        const regex = new RegExp(`\\b${q.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*\\b`, 'gi');
+        promptEl.textContent = (q.example || '').replace(regex, '______') || `______ (${q.meaning})`;
+        subEl.textContent = q.exampleZh || q.meaning;
+      }
+
+      const distractors = state.words.filter(w => w.id !== q.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const choices = [q, ...distractors].sort(() => Math.random() - 0.5);
+
+      optionsBox.innerHTML = choices.map((c, idx) => `
+        <button data-choice-id="${escapeHtml(c.id)}" data-choice-idx="${idx}" class="quiz-choice w-full text-left px-4 py-3.5 rounded-2xl border border-stonewall-300 dark:border-stonewall-700 hover:border-forest-600 dark:hover:border-forest-400 font-medium text-sm sm:text-base flex items-center gap-3 transition-all">
+          <span class="w-7 h-7 rounded-lg bg-stonewall-100 dark:bg-stonewall-800 text-xs font-semibold text-stonewall-600 dark:text-stonewall-300 flex items-center justify-center shrink-0">${['A','B','C','D'][idx]}</span>
+          <span>${escapeHtml(state.quizMode === 'en-to-zh' ? c.meaning : c.word)}</span>
+        </button>
+      `).join('');
+
+      optionsBox.querySelectorAll('.quiz-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.quizAnswered) return;
+          handleQuizAnswer(btn.dataset.choiceId === q.id, q, btn);
+        });
+      });
+    }
+
+    function handleQuizAnswer(isCorrect, q, clickedBtn) {
+      state.quizAnswered = true;
+      playFeedbackTone(isCorrect);
+      if (isCorrect) state.quizCorrect++;
+      else state.quizWrongList.push(q);
+
+      if (state.quizMode !== 'spelling') {
+        document.querySelectorAll('.quiz-choice').forEach(btn => {
+          btn.disabled = true;
+          if (btn.dataset.choiceId === q.id) btn.classList.add('border-forest-600', 'bg-forest-50', 'dark:bg-forest-900/50', 'text-forest-800', 'dark:text-forest-200');
+          else if (btn === clickedBtn && !isCorrect) btn.classList.add('border-clay-500', 'bg-clay-50', 'dark:bg-clay-500/15', 'text-clay-600', 'dark:text-clay-500');
+        });
+      } else {
+        document.getElementById('quiz-spelling-input').disabled = true;
+        document.getElementById('quiz-spelling-submit').disabled = true;
+      }
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden', 'bg-forest-50', 'dark:bg-forest-900/40', 'border-forest-200', 'dark:border-forest-800', 'text-forest-800', 'dark:text-forest-200', 'bg-clay-50', 'dark:bg-clay-500/15', 'border-clay-500/40', 'text-clay-600', 'dark:text-stonewall-200');
+      if (isCorrect) {
+        fb.classList.add('bg-forest-50', 'dark:bg-forest-900/40', 'border-forest-200', 'dark:border-forest-800', 'text-forest-800', 'dark:text-forest-200');
+        document.getElementById('quiz-feedback-title').textContent = `答對了 — ${q.word}（${q.meaning}）`;
+      } else {
+        fb.classList.add('bg-clay-50', 'dark:bg-clay-500/15', 'border-clay-500/40', 'text-clay-600', 'dark:text-stonewall-200');
+        document.getElementById('quiz-feedback-title').textContent = `答錯了，正確答案：${q.word}（${q.meaning}）`;
+      }
+      document.getElementById('quiz-feedback-example').textContent = q.example ? `例句：${q.example} ${q.exampleZh || ''}` : '';
+
+      const starBtn = document.getElementById('quiz-feedback-star');
+      starBtn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 ${q.starred ? 'text-ochre-500 fill-ochre-500' : ''}"></i> ${q.starred ? '已收藏' : '收藏星號'}`;
+      starBtn.onclick = () => {
+        q.starred = !q.starred;
+        saveState();
+        starBtn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 ${q.starred ? 'text-ochre-500 fill-ochre-500' : ''}"></i> ${q.starred ? '已收藏' : '收藏星號'}`;
+        lucide.createIcons();
+      };
+      document.getElementById('btn-quiz-next').textContent = state.quizIndex + 1 >= state.quizQuestions.length ? '查看成績' : '下一題';
+      lucide.createIcons();
+    }
+
+    function showQuizResult() {
+      document.getElementById('quiz-active').classList.add('hidden');
+      document.getElementById('quiz-result').classList.remove('hidden');
+      const total = state.quizQuestions.length;
+      const pct = total > 0 ? Math.round((state.quizCorrect / total) * 100) : 0;
+      document.getElementById('res-score').textContent = `${state.quizCorrect} / ${total}`;
+      document.getElementById('res-accuracy').textContent = `${pct}%`;
+
+      const wrongSec = document.getElementById('res-wrong-section');
+      const wrongList = document.getElementById('res-wrong-list');
+      const retryBtn = document.getElementById('btn-retry-wrong');
+
+      if (state.quizWrongList.length === 0) {
+        wrongSec.classList.add('hidden');
+        retryBtn.classList.add('hidden');
+      } else {
+        wrongSec.classList.remove('hidden');
+        retryBtn.classList.remove('hidden');
+        wrongList.innerHTML = state.quizWrongList.map(w => `
+          <div class="p-3 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-200 dark:border-stonewall-700 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-serif font-semibold text-base">${escapeHtml(w.word)}</span>
+              <span class="text-xs text-stonewall-500 ml-2">${escapeHtml(w.meaning)}</span>
+            </div>
+            <button data-speak="${escapeHtml(w.word)}" class="res-speak-btn p-1.5 rounded-lg text-forest-600 dark:text-forest-300 hover:bg-forest-50 dark:hover:bg-forest-900/50">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `).join('');
+        wrongList.querySelectorAll('.res-speak-btn').forEach(btn => {
+          btn.addEventListener('click', () => speakText(btn.dataset.speak));
+        });
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== IMAGE EDITOR & TWO-STAGE OCR ====================
+    function renderOcrCanvas() {
+      const canvas = document.getElementById('ocr-canvas');
+      if (!canvas || !state.ocrImage) return;
+      const ctx = canvas.getContext('2d');
+      const img = state.ocrImage;
+      const rot = ((state.ocrRotation % 360) + 360) % 360;
+      const swap = rot === 90 || rot === 270;
+      const w = swap ? img.naturalHeight : img.naturalWidth;
+      const h = swap ? img.naturalWidth : img.naturalHeight;
+      const scale = Math.min(1, 900 / Math.max(w, h));
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(img, -(img.naturalWidth * scale) / 2, -(img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+      ctx.restore();
+
+      if (state.cropRect && state.cropRect.w > 8 && state.cropRect.h > 8) {
+        const { x, y, w: cw, h: ch } = state.cropRect;
+        ctx.save();
+        ctx.fillStyle = 'rgba(22, 25, 23, 0.45)';
+        ctx.fillRect(0, 0, canvas.width, y);
+        ctx.fillRect(0, y + ch, canvas.width, canvas.height - (y + ch));
+        ctx.fillRect(0, y, x, ch);
+        ctx.fillRect(x + cw, y, canvas.width - (x + cw), ch);
+        ctx.strokeStyle = '#2F4F44';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, cw, ch);
+        ctx.restore();
+      }
+    }
+
+    function getCanvasPoint(e) {
+      const canvas = document.getElementById('ocr-canvas');
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: ((clientX - rect.left) / rect.width) * canvas.width, y: ((clientY - rect.top) / rect.height) * canvas.height };
+    }
+
+    function getCroppedDataUrl() {
+      const srcCanvas = document.getElementById('ocr-canvas');
+      if (!state.ocrImage) return null;
+      const clean = document.createElement('canvas');
+      clean.width = srcCanvas.width;
+      clean.height = srcCanvas.height;
+      const cctx = clean.getContext('2d');
+      const img = state.ocrImage;
+      const rot = ((state.ocrRotation % 360) + 360) % 360;
+      const swap = rot === 90 || rot === 270;
+      const w = swap ? img.naturalHeight : img.naturalWidth;
+      const h = swap ? img.naturalWidth : img.naturalHeight;
+      const scale = Math.min(1, 900 / Math.max(w, h));
+      cctx.translate(clean.width / 2, clean.height / 2);
+      cctx.rotate((rot * Math.PI) / 180);
+      cctx.drawImage(img, -(img.naturalWidth * scale) / 2, -(img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+
+      if (state.cropRect && state.cropRect.w > 12 && state.cropRect.h > 12) {
+        const out = document.createElement('canvas');
+        out.width = Math.round(state.cropRect.w);
+        out.height = Math.round(state.cropRect.h);
+        out.getContext('2d').drawImage(clean, state.cropRect.x, state.cropRect.y, state.cropRect.w, state.cropRect.h, 0, 0, out.width, out.height);
+        return out.toDataURL('image/png');
+      }
+      return clean.toDataURL('image/png');
+    }
+
+    async function loadImageFileToEditor(fileOrDataUrl) {
+      document.getElementById('ocr-preview-wrap').classList.remove('hidden');
+      document.getElementById('ocr-progress-box').classList.add('hidden');
+      let url = '';
+      if (typeof fileOrDataUrl === 'string') url = fileOrDataUrl;
+      else {
+        const isHeic = /\.heic$|\.heif$/i.test(fileOrDataUrl.name || '') || /heic|heif/i.test(fileOrDataUrl.type || '');
+        if (isHeic && typeof heic2any !== 'undefined') {
+          showToast('正在轉換 iPhone HEIC 圖片...');
+          try {
+            const converted = await heic2any({ blob: fileOrDataUrl, toType: 'image/jpeg', quality: 0.9 });
+            url = URL.createObjectURL(Array.isArray(converted) ? converted[0] : converted);
+          } catch (e) { showToast('HEIC 轉換失敗，請改傳 JPG/PNG'); return; }
+        } else url = URL.createObjectURL(fileOrDataUrl);
+      }
+      const img = new Image();
+      img.onload = () => { state.ocrImage = img; state.ocrRotation = 0; state.cropRect = null; renderOcrCanvas(); };
+      img.src = url;
+    }
+
+    function extractEnglishWords(rawText) {
+      const matches = (rawText || '').match(/\b[a-zA-Z]{3,20}\b/g) || [];
+      const unique = [];
+      const seen = new Set();
+      for (const m of matches) {
+        const lower = m.toLowerCase();
+        if (STOP_WORDS.has(lower) || seen.has(lower)) continue;
+        seen.add(lower);
+        unique.push(lower);
+        if (unique.length >= 24) break;
+      }
+      return unique;
+    }
+
+    function openStage1Candidates(wordList) {
+      if (wordList.length === 0) { showToast('沒有偵測到可用的英文單字，請重新框選或直接輸入'); return; }
+      state.candidates = wordList.map(w => ({ word: w, selected: true }));
+      document.getElementById('stage1-pick-section').classList.remove('hidden');
+      document.getElementById('import-preview-section').classList.add('hidden');
+      state.stagedWords = [];
+      document.getElementById('btn-confirm-import').disabled = true;
+      renderCandidateChips();
+    }
+
+    function renderCandidateChips() {
+      const wrap = document.getElementById('candidate-chips');
+      document.getElementById('candidate-selected-count').textContent = state.candidates.filter(c => c.selected).length;
+      wrap.innerHTML = state.candidates.map((c, idx) => `
+        <button type="button" data-idx="${idx}" class="cand-chip px-3 py-1.5 rounded-full text-xs font-medium border transition-all flex items-center gap-1.5 ${
+          c.selected ? 'bg-forest-600 text-stonewall-50 border-forest-600' : 'bg-stonewall-100 dark:bg-stonewall-800 text-stonewall-500 border-stonewall-300 dark:border-stonewall-700 line-through'
+        }"><span>${escapeHtml(c.word)}</span></button>
+      `).join('');
+      wrap.querySelectorAll('.cand-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          state.candidates[i].selected = !state.candidates[i].selected;
+          renderCandidateChips();
+        });
+      });
+    }
+
+    async function enrichWord(word) {
+      const key = word.toLowerCase();
+      if (BUILTIN_DICT[key]) return { word: key, ...BUILTIN_DICT[key], selected: true, source: 'builtin' };
+      let phonetic = '', pos = 'n.', enDef = '', example = '', meaning = '', exampleZh = '';
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const entry = data[0];
+          phonetic = entry.phonetic || (entry.phonetics && entry.phonetics.find(p => p.text)?.text) || '';
+          if (entry.meanings && entry.meanings.length > 0) {
+            const m = entry.meanings[0];
+            pos = formatPos(m.partOfSpeech);
+            const defWithEx = m.definitions.find(d => d.example) || m.definitions[0];
+            enDef = defWithEx?.definition || '';
+            example = defWithEx?.example || '';
+          }
+        }
+      } catch (e) {}
+      try {
+        const tRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(key)}&langpair=en|zh-TW`);
+        if (tRes.ok) {
+          const tr = (await tRes.json())?.responseData?.translatedText || '';
+          if (tr && tr.toLowerCase() !== key) meaning = tr;
+        }
+      } catch (e) {}
+      if (example) {
+        try {
+          const exRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(example)}&langpair=en|zh-TW`);
+          if (exRes.ok) exampleZh = (await exRes.json())?.responseData?.translatedText || '';
+        } catch (e) {}
+      } else {
+        example = `Try using the word "${key}" in a sentence today.`;
+        exampleZh = `試著在今天用「${key}」造一個句子。`;
+      }
+      if (!meaning) meaning = enDef ? enDef.slice(0, 48) : '（請點擊編輯補充中文釋義）';
+      return { word: key, phonetic, pos, collocation: '', meaning, example, exampleZh, selected: true, source: 'api' };
+    }
+
+    function formatPos(raw) {
+      const map = { noun: 'n.', verb: 'v.', adjective: 'adj.', adverb: 'adv.', preposition: 'prep.', conjunction: 'conj.' };
+      return map[(raw || '').toLowerCase()] || raw || 'n.';
+    }
+
+    async function enrichSelectedCandidates() {
+      const picked = state.candidates.filter(c => c.selected).map(c => c.word);
+      if (picked.length === 0) { showToast('請至少勾選一個單字'); return; }
+      const section = document.getElementById('import-preview-section');
+      const loading = document.getElementById('import-loading-badge');
+      section.classList.remove('hidden');
+      loading.classList.remove('hidden');
+      state.stagedWords = picked.map(w => ({ word: w, phonetic: '', pos: '...', collocation: '', meaning: '查詢中...', example: '', exampleZh: '', selected: true }));
+      renderImportPreview();
+      state.stagedWords = await Promise.all(picked.map(w => enrichWord(w)));
+      loading.classList.add('hidden');
+      renderImportPreview();
+    }
+
+    function renderImportPreview() {
+      const list = document.getElementById('import-preview-list');
+      const selectedCount = state.stagedWords.filter(w => w.selected).length;
+      document.getElementById('import-count').textContent = selectedCount;
+      document.getElementById('btn-confirm-import').disabled = selectedCount === 0;
+      list.innerHTML = state.stagedWords.map((w, idx) => `
+        <div class="p-3.5 rounded-2xl border border-stonewall-300/80 dark:border-stonewall-700 bg-stonewall-50/70 dark:bg-stonewall-800/50 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" data-idx="${idx}" class="stage-check w-4 h-4 accent-forest-600" ${w.selected ? 'checked' : ''} />
+              <span class="font-serif font-semibold text-base">${escapeHtml(w.word)}</span>
+              <span class="text-xs font-mono text-stonewall-500">${escapeHtml(w.phonetic)}</span>
+              <span class="text-xs px-1.5 py-0.5 rounded bg-stonewall-200 dark:bg-stonewall-700 font-medium">${escapeHtml(w.pos)}</span>
+            </label>
+            <button type="button" data-speak="${escapeHtml(w.word)}" class="stage-speak p-1 rounded-lg text-forest-600 dark:text-forest-300 hover:bg-forest-50">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <input type="text" data-idx="${idx}" data-field="meaning" value="${escapeHtml(w.meaning)}" class="stage-input w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-700 text-xs font-medium" placeholder="中文釋義" />
+          <input type="text" data-idx="${idx}" data-field="example" value="${escapeHtml(w.example)}" class="stage-input w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-700 text-xs text-stonewall-600 dark:text-stonewall-300" placeholder="英文例句" />
+        </div>
+      `).join('');
+      lucide.createIcons();
+      list.querySelectorAll('.stage-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.stagedWords[Number(cb.dataset.idx)].selected = cb.checked;
+          const cnt = state.stagedWords.filter(x => x.selected).length;
+          document.getElementById('import-count').textContent = cnt;
+          document.getElementById('btn-confirm-import').disabled = cnt === 0;
+        });
+      });
+      list.querySelectorAll('.stage-input').forEach(inp => {
+        inp.addEventListener('input', () => { state.stagedWords[Number(inp.dataset.idx)][inp.dataset.field] = inp.value; });
+      });
+      list.querySelectorAll('.stage-speak').forEach(btn => {
+        btn.addEventListener('click', () => speakText(btn.dataset.speak));
+      });
+    }
+
+    async function runOcrOnCurrentCanvas() {
+      const dataUrl = getCroppedDataUrl();
+      if (!dataUrl) { showToast('請先上傳或載入圖片'); return; }
+      const progressBox = document.getElementById('ocr-progress-box');
+      const progressBar = document.getElementById('ocr-progress-bar');
+      const percentEl = document.getElementById('ocr-percent');
+      const statusEl = document.getElementById('ocr-status-text');
+      progressBox.classList.remove('hidden');
+      progressBar.style.width = '12%';
+      percentEl.textContent = '12%';
+      statusEl.textContent = '正在載入文字辨識引擎...';
+      try {
+        if (typeof Tesseract === 'undefined') throw new Error('OCR unavailable');
+        const result = await Tesseract.recognize(dataUrl, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const p = Math.round((m.progress || 0) * 100);
+              progressBar.style.width = `${p}%`;
+              percentEl.textContent = `${p}%`;
+              statusEl.textContent = '正在辨識圖片中的英文單字...';
+            }
+          }
+        });
+        progressBar.style.width = '100%';
+        percentEl.textContent = '100%';
+        statusEl.textContent = '辨識完成，請於下方勾選需要的單字';
+        openStage1Candidates(extractEnglishWords(result.data.text));
+      } catch (e) {
+        statusEl.textContent = '無法連線至 OCR 引擎，請改用「輸入 / 貼上單字」分頁。';
+        showToast('圖片辨識失敗，請改用文字輸入');
+      }
+    }
+
+    function createDemoVocabCanvasImage() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 300;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#F8F7F4';
+      ctx.fillRect(0, 0, 640, 300);
+      ctx.strokeStyle = '#E2DDD3';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(12, 12, 616, 276);
+      ctx.fillStyle = '#2F4F44';
+      ctx.font = 'bold 26px Georgia';
+      ctx.fillText('Unit 4 Key Vocabulary', 42, 60);
+      ctx.fillStyle = '#1E2420';
+      ctx.font = '600 24px Georgia';
+      ctx.fillText('1. ambitious', 48, 118);
+      ctx.fillText('2. crucial', 48, 168);
+      ctx.fillText('3. perseverance', 48, 218);
+      ctx.fillText('4. contemporary', 340, 118);
+      ctx.fillText('5. distinguish', 340, 168);
+      ctx.fillText('6. accumulate', 340, 218);
+      return canvas.toDataURL('image/png');
+    }
+
+    // ==================== MODALS ====================
+    function openAddModal() {
+      const sel = document.getElementById('add-cat-select');
+      sel.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      if (state.selectedCat !== 'all') sel.value = state.selectedCat;
+      document.getElementById('add-new-cat').value = '';
+      document.getElementById('batch-word-input').value = '';
+      document.getElementById('stage1-pick-section').classList.add('hidden');
+      document.getElementById('import-preview-section').classList.add('hidden');
+      document.getElementById('ocr-preview-wrap').classList.add('hidden');
+      state.candidates = [];
+      state.stagedWords = [];
+      state.ocrImage = null;
+      state.cropRect = null;
+      document.getElementById('btn-confirm-import').disabled = true;
+      document.getElementById('modal-add').classList.remove('hidden');
+    }
+
+    function closeAddModal() { document.getElementById('modal-add').classList.add('hidden'); }
+
+    function openEditModal(w) {
+      document.getElementById('edit-id').value = w.id;
+      document.getElementById('edit-word').value = w.word;
+      document.getElementById('edit-phonetic').value = w.phonetic || '';
+      document.getElementById('edit-pos').value = w.pos || '';
+      document.getElementById('edit-meaning').value = w.meaning || '';
+      document.getElementById('edit-collocation').value = w.collocation || '';
+      document.getElementById('edit-example').value = w.example || '';
+      document.getElementById('edit-example-zh').value = w.exampleZh || '';
+      const catSel = document.getElementById('edit-cat');
+      catSel.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      catSel.value = w.categoryId;
+      document.getElementById('modal-edit').classList.remove('hidden');
+    }
+
+    function renderManageCategories() {
+      const container = document.getElementById('manage-cat-list');
+      container.innerHTML = state.categories.map(c => {
+        const count = state.words.filter(w => w.categoryId === c.id).length;
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-200 dark:border-stonewall-700">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-forest-600 dark:bg-forest-400 shrink-0"></span>
+              <span class="font-medium text-sm truncate">${escapeHtml(c.name)}</span>
+              <span class="text-xs text-stonewall-500">(${count})</span>
+            </div>
+            ${state.categories.length > 1 ? `<button data-del-cat="${escapeHtml(c.id)}" class="del-cat-btn text-xs font-medium text-clay-500 hover:underline shrink-0">刪除</button>` : '<span class="text-xs text-stonewall-500">預設</span>'}
+          </div>
+        `;
+      }).join('');
+      container.querySelectorAll('.del-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.dataset.delCat;
+          state.categories = state.categories.filter(c => c.id !== cid);
+          const fallbackId = state.categories[0].id;
+          state.words.forEach(w => { if (w.categoryId === cid) w.categoryId = fallbackId; });
+          if (state.selectedCat === cid) state.selectedCat = 'all';
+          saveState();
+          renderManageCategories();
+          renderBank();
+          showToast('已刪除分類，原單字已移至其他分類');
+        });
+      });
+    }
+
+    function populateVoiceSelect() {
+      const sel = document.getElementById('voice-select');
+      if (!sel) return;
+      const ranked = getRankedEnglishVoices(state.settings.accent || 'en-US');
+      const top = ranked.slice(0, 15);
+      const bestLabel = top[0] ? `自動選擇最自然聲線（目前：${top[0].name}）` : '自動選擇最自然聲線（推薦）';
+      sel.innerHTML = `<option value="auto">${escapeHtml(bestLabel)}</option>` +
+        top.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('');
+      sel.value = top.some(v => v.name === state.settings.voiceName) ? state.settings.voiceName : 'auto';
+    }
+
+    function renderSettingsModal() {
+      updateSyncUI();
+      document.querySelectorAll('.accent-btn').forEach(btn => {
+        const active = btn.dataset.accent === state.settings.accent;
+        btn.classList.toggle('border-forest-600', active);
+        btn.classList.toggle('bg-forest-50', active);
+        btn.classList.toggle('dark:bg-forest-900/50', active);
+        btn.classList.toggle('text-forest-700', active);
+        btn.classList.toggle('dark:text-forest-300', active);
+        btn.classList.toggle('border-stonewall-300', !active);
+        btn.classList.toggle('dark:border-stonewall-700', !active);
+      });
+      document.getElementById('toggle-human-audio').checked = state.settings.useHumanAudio !== false;
+      populateVoiceSelect();
+      document.getElementById('speech-rate').value = state.settings.rate;
+      document.getElementById('rate-label').textContent = `${Number(state.settings.rate).toFixed(1)}x`;
+      lucide.createIcons();
+    }
+
+    // ==================== EVENT WIRING ====================
+    function wireEvents() {
+      document.getElementById('btn-google-login').addEventListener('click', handleGoogleLogin);
+      document.getElementById('btn-guest-enter').addEventListener('click', () => {
+        state.user = { uid: '', email: '', name: '訪客', mode: 'guest' };
+        saveGuestSession();
+        renderAuthOrApp();
+        showToast('已以本機訪客模式進入');
+      });
+
+      document.getElementById('btn-auth-mobile-preview').addEventListener('click', () => setMobilePreview(!state.mobilePreview));
+      document.getElementById('btn-toggle-mobile-preview').addEventListener('click', () => setMobilePreview(true));
+      document.getElementById('btn-exit-mobile-preview').addEventListener('click', () => setMobilePreview(false));
+
+      document.getElementById('btn-sync-now').addEventListener('click', () => {
+        if (state.user && state.user.mode === 'firebase') {
+          pushStateToCloud(true);
+          showToast('已將單字庫同步至 Firebase 雲端');
+        } else {
+          saveState();
+          showToast('本機模式已儲存（登入 Google 即可跨裝置同步）');
+        }
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', async () => {
+        stopAutoplay();
+        if (fbUnsubscribeSnapshot) { fbUnsubscribeSnapshot(); fbUnsubscribeSnapshot = null; }
+        try { if (fbAuth && fbAuth.currentUser) await fbAuth.signOut(); } catch (e) {}
+        state.user = null;
+        saveGuestSession();
+        document.getElementById('modal-settings').classList.add('hidden');
+        document.getElementById('google-login-label').textContent = '使用 Google 帳號登入';
+        renderAuthOrApp();
+        showToast('已登出帳號');
+      });
+
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.settings.dark = !state.settings.dark;
+        applyTheme();
+        saveState();
+      });
+
+      document.getElementById('search-input').addEventListener('input', e => { state.searchQuery = e.target.value; renderBank(); });
+      document.getElementById('status-filter').addEventListener('change', e => { state.statusFilter = e.target.value; renderBank(); });
+      document.getElementById('sort-select').addEventListener('change', e => { state.sortBy = e.target.value; renderBank(); });
+      document.getElementById('btn-blur-meaning').addEventListener('click', () => { state.blurMeaning = !state.blurMeaning; renderBank(); });
+      document.getElementById('btn-autoplay').addEventListener('click', () => { if (state.autoplayActive) stopAutoplay(); else startAutoplay(); });
+      document.getElementById('btn-autoplay-stop').addEventListener('click', stopAutoplay);
+
+      document.getElementById('btn-open-add').addEventListener('click', openAddModal);
+      document.getElementById('close-modal-add').addEventListener('click', closeAddModal);
+      document.getElementById('btn-cancel-add').addEventListener('click', closeAddModal);
+
+      const tabPhoto = document.getElementById('add-tab-photo');
+      const tabText = document.getElementById('add-tab-text');
+      const panelPhoto = document.getElementById('add-panel-photo');
+      const panelText = document.getElementById('add-panel-text');
+      tabPhoto.addEventListener('click', () => {
+        panelPhoto.classList.remove('hidden'); panelText.classList.add('hidden');
+        tabPhoto.classList.add('bg-white', 'dark:bg-stonewall-900', 'shadow-gallery', 'text-forest-700', 'dark:text-forest-300');
+        tabText.classList.remove('bg-white', 'dark:bg-stonewall-900', 'shadow-gallery', 'text-forest-700', 'dark:text-forest-300');
+      });
+      tabText.addEventListener('click', () => {
+        panelText.classList.remove('hidden'); panelPhoto.classList.add('hidden');
+        tabText.classList.add('bg-white', 'dark:bg-stonewall-900', 'shadow-gallery', 'text-forest-700', 'dark:text-forest-300');
+        tabPhoto.classList.remove('bg-white', 'dark:bg-stonewall-900', 'shadow-gallery', 'text-forest-700', 'dark:text-forest-300');
+      });
+
+      const fileInput = document.getElementById('ocr-file-input');
+      document.getElementById('btn-pick-photo').addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+      document.getElementById('ocr-dropzone').addEventListener('click', () => fileInput.click());
+      document.getElementById('ocr-dropzone').addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('border-forest-600'); });
+      document.getElementById('ocr-dropzone').addEventListener('dragleave', e => { e.currentTarget.classList.remove('border-forest-600'); });
+      document.getElementById('ocr-dropzone').addEventListener('drop', e => {
+        e.preventDefault(); e.currentTarget.classList.remove('border-forest-600');
+        const file = e.dataTransfer.files[0]; if (file) loadImageFileToEditor(file);
+      });
+      fileInput.addEventListener('change', e => { const file = e.target.files[0]; if (file) loadImageFileToEditor(file); fileInput.value = ''; });
+
+      document.getElementById('btn-rotate-img').addEventListener('click', () => { state.ocrRotation = (state.ocrRotation + 90) % 360; state.cropRect = null; renderOcrCanvas(); });
+      document.getElementById('btn-clear-crop').addEventListener('click', () => { state.cropRect = null; renderOcrCanvas(); });
+      document.getElementById('btn-run-ocr').addEventListener('click', runOcrOnCurrentCanvas);
+
+      const ocrCanvas = document.getElementById('ocr-canvas');
+      const startCrop = e => { if (!state.ocrImage) return; e.preventDefault(); state.isDrawingCrop = true; state.cropStart = getCanvasPoint(e); state.cropRect = { x: state.cropStart.x, y: state.cropStart.y, w: 0, h: 0 }; };
+      const moveCrop = e => { if (!state.isDrawingCrop || !state.cropStart) return; e.preventDefault(); const pt = getCanvasPoint(e); state.cropRect = { x: Math.min(state.cropStart.x, pt.x), y: Math.min(state.cropStart.y, pt.y), w: Math.abs(pt.x - state.cropStart.x), h: Math.abs(pt.y - state.cropStart.y) }; renderOcrCanvas(); };
+      const endCrop = () => { state.isDrawingCrop = false; };
+      ocrCanvas.addEventListener('mousedown', startCrop);
+      ocrCanvas.addEventListener('mousemove', moveCrop);
+      window.addEventListener('mouseup', endCrop);
+      ocrCanvas.addEventListener('touchstart', startCrop, { passive: false });
+      ocrCanvas.addEventListener('touchmove', moveCrop, { passive: false });
+      window.addEventListener('touchend', endCrop);
+
+      document.getElementById('btn-demo-ocr').addEventListener('click', async e => {
+        e.stopPropagation();
+        await loadImageFileToEditor(createDemoVocabCanvasImage());
+        document.getElementById('ocr-progress-box').classList.remove('hidden');
+        document.getElementById('ocr-progress-bar').style.width = '100%';
+        document.getElementById('ocr-percent').textContent = '100%';
+        document.getElementById('ocr-status-text').textContent = '模擬課本圖片辨識完成，可直接勾選單字或重新框選';
+        openStage1Candidates(['ambitious', 'crucial', 'perseverance', 'contemporary', 'distinguish', 'accumulate']);
+      });
+
+      document.getElementById('btn-extract-text').addEventListener('click', () => {
+        openStage1Candidates(extractEnglishWords(document.getElementById('batch-word-input').value));
+      });
+      document.getElementById('btn-cand-all').addEventListener('click', () => { state.candidates.forEach(c => { c.selected = true; }); renderCandidateChips(); });
+      document.getElementById('btn-cand-none').addEventListener('click', () => { state.candidates.forEach(c => { c.selected = false; }); renderCandidateChips(); });
+      document.getElementById('btn-cand-add').addEventListener('click', () => {
+        const inp = document.getElementById('candidate-manual-add');
+        const val = inp.value.trim().toLowerCase().replace(/[^a-z'-]/g, '');
+        if (!val) return;
+        if (!state.candidates.some(c => c.word === val)) { state.candidates.push({ word: val, selected: true }); renderCandidateChips(); }
+        inp.value = '';
+      });
+      document.getElementById('btn-enrich-selected').addEventListener('click', enrichSelectedCandidates);
+
+      document.getElementById('btn-confirm-import').addEventListener('click', () => {
+        const newCatName = document.getElementById('add-new-cat').value.trim();
+        let targetCatId = document.getElementById('add-cat-select').value;
+        if (newCatName) {
+          const existing = state.categories.find(c => c.name === newCatName);
+          if (existing) targetCatId = existing.id;
+          else { const newCat = { id: 'cat-' + Date.now(), name: newCatName }; state.categories.push(newCat); targetCatId = newCat.id; }
+        }
+        const toAdd = state.stagedWords.filter(w => w.selected);
+        let added = 0;
+        toAdd.forEach((w, i) => {
+          if (!state.words.some(x => x.word.toLowerCase() === w.word.toLowerCase() && x.categoryId === targetCatId)) {
+            state.words.unshift({ id: 'w-' + Date.now() + '-' + i, word: w.word, phonetic: w.phonetic, pos: w.pos, collocation: w.collocation || '', meaning: w.meaning, example: w.example, exampleZh: w.exampleZh, categoryId: targetCatId, starred: false, mastered: false });
+            added++;
+          }
+        });
+        state.selectedCat = targetCatId;
+        saveState();
+        closeAddModal();
+        switchTab('bank');
+        showToast(`已加入 ${added} 個單字到「${getCategoryById(targetCatId).name}」`);
+      });
+
+      document.getElementById('close-modal-edit').addEventListener('click', () => document.getElementById('modal-edit').classList.add('hidden'));
+      document.getElementById('btn-cancel-edit').addEventListener('click', () => document.getElementById('modal-edit').classList.add('hidden'));
+      document.getElementById('edit-word-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const w = state.words.find(x => x.id === document.getElementById('edit-id').value);
+        if (w) {
+          w.word = document.getElementById('edit-word').value.trim();
+          w.phonetic = document.getElementById('edit-phonetic').value.trim();
+          w.pos = document.getElementById('edit-pos').value.trim();
+          w.categoryId = document.getElementById('edit-cat').value;
+          w.meaning = document.getElementById('edit-meaning').value.trim();
+          w.collocation = document.getElementById('edit-collocation').value.trim();
+          w.example = document.getElementById('edit-example').value.trim();
+          w.exampleZh = document.getElementById('edit-example-zh').value.trim();
+          saveState();
+          renderBank();
+          showToast('已更新單字資料');
+        }
+        document.getElementById('modal-edit').classList.add('hidden');
+      });
+
+      document.getElementById('btn-manage-cats').addEventListener('click', () => { renderManageCategories(); document.getElementById('modal-cats').classList.remove('hidden'); });
+      document.getElementById('close-modal-cats').addEventListener('click', () => document.getElementById('modal-cats').classList.add('hidden'));
+      document.getElementById('create-cat-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('new-cat-name');
+        const name = inp.value.trim();
+        if (!name) return;
+        state.categories.push({ id: 'cat-' + Date.now(), name });
+        inp.value = '';
+        saveState();
+        renderManageCategories();
+        renderBank();
+        showToast(`已新增分類「${name}」`);
+      });
+
+      document.getElementById('btn-settings').addEventListener('click', () => { renderSettingsModal(); document.getElementById('modal-settings').classList.remove('hidden'); });
+      document.getElementById('close-modal-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('hidden'));
+      document.querySelectorAll('.accent-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.settings.accent = btn.dataset.accent; state.settings.voiceName = 'auto'; saveState(); renderSettingsModal(); speakText('resilient'); });
+      });
+      document.getElementById('toggle-human-audio').addEventListener('change', e => { state.settings.useHumanAudio = e.target.checked; saveState(); showToast(e.target.checked ? '已開啟單字真人詞典發音' : '已切換為純語音合成發音'); });
+      document.getElementById('voice-select').addEventListener('change', e => { state.settings.voiceName = e.target.value; saveState(); speakText('Using flashcards is an efficient way to review vocabulary.'); });
+      document.getElementById('btn-test-voice').addEventListener('click', () => speakText('Using flashcards is an efficient way to review vocabulary.'));
+      if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => populateVoiceSelect();
+      document.getElementById('speech-rate').addEventListener('input', e => { state.settings.rate = Number(e.target.value); document.getElementById('rate-label').textContent = `${state.settings.rate.toFixed(1)}x`; saveState(); });
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ categories: state.categories, words: state.words }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'vocabgo-backup.json'; a.click(); URL.revokeObjectURL(url);
+        showToast('已匯出單字庫備份檔');
+      });
+      document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('import-json-input').click());
+      document.getElementById('import-json-input').addEventListener('change', e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed.categories) && Array.isArray(parsed.words)) {
+              state.categories = parsed.categories; state.words = parsed.words; state.selectedCat = 'all';
+              saveState(); renderBank(); document.getElementById('modal-settings').classList.add('hidden');
+              showToast(`成功匯入 ${state.words.length} 個單字`);
+            } else showToast('檔案格式不符');
+          } catch (err) { showToast('無法解析 JSON 檔案'); }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('fc-cat-select').addEventListener('change', e => { state.fcCat = e.target.value; rebuildFlashcardList(false); });
+      document.getElementById('fc-star-only').addEventListener('click', () => { state.fcStarOnly = !state.fcStarOnly; rebuildFlashcardList(false); });
+      document.getElementById('fc-unmastered-only').addEventListener('click', () => { state.fcUnmasteredOnly = !state.fcUnmasteredOnly; rebuildFlashcardList(false); });
+      document.getElementById('fc-shuffle').addEventListener('click', () => { rebuildFlashcardList(true); showToast('已隨機重排字卡順序'); });
+
+      let touchStartX = 0;
+      const fcWrap = document.getElementById('fc-card-wrapper');
+      fcWrap.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+      fcWrap.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 55) { if (dx < 0) document.getElementById('fc-next').click(); else document.getElementById('fc-prev').click(); }
+      });
+      fcWrap.addEventListener('click', () => { state.fcFlipped = !state.fcFlipped; renderFlashcard(); });
+      document.getElementById('fc-speak-word').addEventListener('click', e => { e.stopPropagation(); const w = state.fcList[state.fcIndex]; if (w) speakText(w.word); });
+      document.getElementById('fc-speak-example').addEventListener('click', e => { e.stopPropagation(); const w = state.fcList[state.fcIndex]; if (w && w.example) speakText(w.example); });
+      document.getElementById('fc-star-btn').addEventListener('click', e => { e.stopPropagation(); const w = state.fcList[state.fcIndex]; if (!w) return; w.starred = !w.starred; saveState(); renderFlashcard(); });
+      document.getElementById('fc-toggle-master').addEventListener('click', () => { const w = state.fcList[state.fcIndex]; if (!w) return; w.mastered = !w.mastered; saveState(); renderFlashcard(); });
+      document.getElementById('fc-prev').addEventListener('click', () => {
+        if (state.fcList.length === 0) return;
+        state.fcIndex = (state.fcIndex - 1 + state.fcList.length) % state.fcList.length;
+        state.fcFlipped = false; renderFlashcard();
+        if (document.getElementById('fc-auto-speak').checked) speakText(state.fcList[state.fcIndex].word);
+      });
+      document.getElementById('fc-next').addEventListener('click', () => {
+        if (state.fcList.length === 0) return;
+        state.fcIndex = (state.fcIndex + 1) % state.fcList.length;
+        state.fcFlipped = false; renderFlashcard();
+        if (document.getElementById('fc-auto-speak').checked) speakText(state.fcList[state.fcIndex].word);
+      });
+
+      document.querySelectorAll('.quiz-mode-btn').forEach(btn => { btn.addEventListener('click', () => { state.quizMode = btn.dataset.mode; renderQuizSetup(); }); });
+      document.querySelectorAll('.quiz-count-btn').forEach(btn => { btn.addEventListener('click', () => { state.quizCount = Number(btn.dataset.count); renderQuizSetup(); }); });
+      document.getElementById('btn-start-quiz').addEventListener('click', () => startQuiz());
+      document.getElementById('btn-quit-quiz').addEventListener('click', renderQuizSetup);
+      document.getElementById('quiz-spelling-form').addEventListener('submit', e => {
+        e.preventDefault();
+        if (state.quizAnswered) return;
+        const q = state.quizQuestions[state.quizIndex];
+        handleQuizAnswer(document.getElementById('quiz-spelling-input').value.trim().toLowerCase() === q.word.toLowerCase(), q, null);
+      });
+      document.getElementById('btn-quiz-next').addEventListener('click', () => {
+        if (state.quizIndex + 1 >= state.quizQuestions.length) showQuizResult();
+        else { state.quizIndex++; renderQuizQuestion(); }
+      });
+      document.getElementById('btn-star-all-wrong').addEventListener('click', () => { state.quizWrongList.forEach(w => { w.starred = true; }); saveState(); showToast('已將所有錯題加入星號收藏'); });
+      document.getElementById('btn-retry-wrong').addEventListener('click', () => startQuiz([...state.quizWrongList]));
+      document.getElementById('btn-quiz-again').addEventListener('click', renderQuizSetup);
+      document.getElementById('btn-back-bank').addEventListener('click', () => switchTab('bank'));
+
+      document.addEventListener('keydown', e => {
+        if (!state.user) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        if (!document.getElementById('modal-add').classList.contains('hidden')) return;
+        if (!document.getElementById('modal-edit').classList.contains('hidden')) return;
+        if (state.activeTab === 'cards' && state.fcList.length > 0) {
+          if (e.code === 'Space') { e.preventDefault(); state.fcFlipped = !state.fcFlipped; renderFlashcard(); }
+          else if (e.key === 'ArrowRight') document.getElementById('fc-next').click();
+          else if (e.key === 'ArrowLeft') document.getElementById('fc-prev').click();
+          else if (e.key.toLowerCase() === 's') { const w = state.fcList[state.fcIndex]; if (w) speakText(w.word); }
+          else if (e.key.toLowerCase() === 'm') document.getElementById('fc-toggle-master').click();
+        } else if (state.activeTab === 'quiz' && !document.getElementById('quiz-active').classList.contains('hidden')) {
+          if (state.quizAnswered && e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-quiz-next').click(); }
+          else if (!state.quizAnswered && state.quizMode !== 'spelling') {
+            const idx = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 }[e.key.toLowerCase()];
+            if (idx !== undefined) { const btn = document.querySelector(`.quiz-choice[data-choice-idx="${idx}"]`); if (btn) btn.click(); }
+          }
+        }
+      });
+    }
+
+    // ==================== INIT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPwaMeta();
+      const fbReady = initFirebaseServices();
+      loadGuestSession();
+      loadLocalState();
+      wireEvents();
+
+      if (fbReady && fbAuth) {
+        fbAuth.onAuthStateChanged(fbUser => {
+          if (fbUser) {
+            state.user = {
+              uid: fbUser.uid,
+              email: fbUser.email || '',
+              name: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : '使用者'),
+              mode: 'firebase'
+            };
+            saveGuestSession();
+            renderAuthOrApp();
+            attachCloudListener(fbUser.uid);
+          } else if (!state.user || state.user.mode === 'firebase') {
+            state.user = null;
+            renderAuthOrApp();
+          }
+        });
+      }
+      renderAuthOrApp();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
