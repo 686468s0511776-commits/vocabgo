@@ -327,9 +327,14 @@
                 <h2 class="text-xs font-semibold uppercase tracking-wider text-stonewall-500 dark:text-stonewall-400 flex items-center gap-1.5">
                   <i data-lucide="folders" class="w-3.5 h-3.5 text-forest-600 dark:text-forest-300"></i> 單字分類
                 </h2>
-                <button id="btn-manage-cats" class="text-xs font-medium text-forest-600 dark:text-forest-300 hover:underline flex items-center gap-1">
-                  <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> 管理分類
-                </button>
+                <div class="flex items-center gap-3">
+                  <button id="btn-open-share" class="text-xs font-medium text-forest-600 dark:text-forest-300 hover:underline flex items-center gap-1">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i> 分享 / 輸入代碼
+                  </button>
+                  <button id="btn-manage-cats" class="text-xs font-medium text-stonewall-500 dark:text-stonewall-400 hover:text-forest-600 dark:hover:text-forest-300 hover:underline flex items-center gap-1">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> 管理分類
+                  </button>
+                </div>
               </div>
               <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
             </div>
@@ -951,6 +956,117 @@
       </div>
     </div>
 
+    <!-- ==================== MODAL: SHARE & IMPORT CODE ==================== -->
+    <div id="modal-share" class="modal-overlay hidden fixed inset-0 z-50 bg-stonewall-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="modal-sheet bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-800 rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fade-up">
+        <div class="px-5 sm:px-6 py-4 border-b border-stonewall-200 dark:border-stonewall-800 flex items-center justify-between shrink-0">
+          <h3 class="text-lg font-serif font-semibold flex items-center gap-2">
+            <i data-lucide="share-2" class="w-5 h-5 text-forest-600 dark:text-forest-300"></i> 單字包分享碼
+          </h3>
+          <button id="close-modal-share" class="p-1.5 rounded-xl hover:bg-stonewall-100 dark:hover:bg-stonewall-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 safe-bottom">
+          <!-- Mode Switcher -->
+          <div class="grid grid-cols-2 gap-1.5 bg-stonewall-100 dark:bg-stonewall-800 p-1 rounded-xl border border-stonewall-200 dark:border-stonewall-700">
+            <button type="button" id="share-tab-create" class="py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all bg-white dark:bg-stonewall-900 shadow-gallery text-forest-700 dark:text-forest-300">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> 挑選單字產生代碼
+            </button>
+            <button type="button" id="share-tab-import" class="py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all text-stonewall-600 dark:text-stonewall-300">
+              <i data-lucide="download" class="w-4 h-4"></i> 輸入代碼匯入
+            </button>
+          </div>
+
+          <!-- PANEL 1: CREATE 6-DIGIT SHARE CODE -->
+          <div id="share-panel-create" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-stonewall-500 mb-1">單字包名稱</label>
+                <input id="share-pack-title" type="text" placeholder="例如：段考必背 10 字"
+                  class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm focus:outline-none focus:border-forest-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stonewall-500 mb-1">篩選分類</label>
+                <select id="share-cat-filter" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm font-medium focus:outline-none focus:border-forest-600"></select>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-stonewall-600 dark:text-stonewall-300">勾選要分享的單字（已選 <span id="share-selected-count" class="text-forest-700 dark:text-forest-300 font-semibold">0</span> 個）</span>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" id="btn-share-select-all" class="text-forest-600 dark:text-forest-300 hover:underline">全選目前清單</button>
+                  <button type="button" id="btn-share-clear-all" class="text-stonewall-500 hover:underline">清除</button>
+                </div>
+              </div>
+              <div id="share-word-picker" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+            </div>
+
+            <button type="button" id="btn-generate-code" class="w-full py-3 rounded-2xl bg-forest-600 hover:bg-forest-700 dark:bg-forest-500 dark:hover:bg-forest-600 text-stonewall-50 font-medium text-sm shadow-gallery transition-all active:scale-[0.99]">
+              產生 6 位數分享碼
+            </button>
+
+            <!-- Generated Code Result Box -->
+            <div id="share-result-box" class="hidden p-4 rounded-2xl bg-forest-50 dark:bg-forest-900/40 border border-forest-200 dark:border-forest-800 text-center space-y-2.5 animate-fade-up">
+              <div class="text-xs font-medium text-forest-700 dark:text-forest-300">分享碼已建立！把這組 6 位數字傳給朋友</div>
+              <div id="share-generated-code" class="text-3xl sm:text-4xl font-mono font-bold tracking-[0.28em] text-stonewall-900 dark:text-stonewall-50 select-all">000000</div>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <button type="button" id="btn-copy-code" class="px-4 py-1.5 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-xs font-medium flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製代碼
+                </button>
+              </div>
+              <p id="share-result-note" class="text-[11px] text-stonewall-500"></p>
+            </div>
+
+            <!-- Recent Created Codes -->
+            <div id="share-recent-wrap" class="hidden pt-3 border-t border-stonewall-200 dark:border-stonewall-800 space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-wider text-stonewall-500">我建立的分享碼</div>
+              <div id="share-recent-list" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: IMPORT BY 6-DIGIT CODE -->
+          <div id="share-panel-import" class="hidden space-y-4">
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-stonewall-500">輸入朋友給你的 6 位數字分享碼</label>
+              <div class="flex gap-2">
+                <input id="share-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="例如：482916"
+                  class="flex-1 px-4 py-3 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-center text-xl font-mono font-semibold tracking-[0.25em] focus:outline-none focus:border-forest-600" />
+                <button type="button" id="btn-lookup-code" class="px-5 py-3 rounded-xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 text-sm font-medium shrink-0">
+                  查詢
+                </button>
+              </div>
+              <p id="share-lookup-status" class="hidden text-xs text-clay-600 dark:text-stonewall-300"></p>
+            </div>
+
+            <!-- Looked-up Pack Preview -->
+            <div id="share-import-preview" class="hidden space-y-3.5 pt-3 border-t border-stonewall-200 dark:border-stonewall-800 animate-fade-up">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 id="import-pack-title" class="text-base font-serif font-semibold text-stonewall-900 dark:text-stonewall-50"></h4>
+                  <p id="import-pack-meta" class="text-xs text-stonewall-500"></p>
+                </div>
+                <span id="import-pack-count" class="px-2.5 py-1 rounded-full bg-forest-50 dark:bg-forest-900/50 text-forest-700 dark:text-forest-300 text-xs font-medium shrink-0"></span>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-stonewall-500 mb-1">匯入到哪個分類</label>
+                <select id="import-pack-cat" class="w-full px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800 border border-stonewall-300 dark:border-stonewall-700 text-sm font-medium focus:outline-none focus:border-forest-600"></select>
+              </div>
+
+              <div id="import-pack-words" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+
+              <button type="button" id="btn-confirm-share-import" class="w-full py-3 rounded-2xl bg-forest-600 hover:bg-forest-700 text-stonewall-50 font-medium text-sm shadow-gallery transition-all">
+                加入我的單字庫
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Container -->
     <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
       <div id="toast-inner" class="px-4 py-2.5 rounded-2xl bg-stonewall-900 dark:bg-stonewall-100 text-stonewall-50 dark:text-stonewall-900 text-xs sm:text-sm font-medium shadow-gallery-hover flex items-center gap-2 whitespace-nowrap"></div>
@@ -1136,7 +1252,10 @@
       ocrRotation: 0,
       cropRect: null,
       isDrawingCrop: false,
-      cropStart: null
+      cropStart: null,
+      shareSelectedIds: new Set(),
+      shareCatFilter: 'all',
+      loadedSharedPack: null
     };
 
     // ==================== PERSISTENCE & REAL-TIME FIRESTORE SYNC ====================
@@ -1351,27 +1470,27 @@
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
 
-      const isStandaloneIos = window.navigator.standalone === true;
+      const isInAppBrowser = /Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent || '');
+      if (isInAppBrowser) {
+        label.textContent = '使用 Google 帳號登入';
+        errBox.textContent = '偵測到目前在 LINE / App 內建瀏覽器中，Google 登入會被系統阻擋。請點右下角「分享」改用 Safari 開啟 vocabgo-tw.vercel.app 再登入！';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
       try {
-        if (isStandaloneIos) {
-          await fbAuth.signInWithRedirect(provider);
-        } else {
-          await fbAuth.signInWithPopup(provider);
-        }
+        // Always use signInWithPopup to avoid Safari third-party storage partitioning errors
+        await fbAuth.signInWithPopup(provider);
       } catch (err) {
         label.textContent = '使用 Google 帳號登入';
-        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
-          try {
-            await fbAuth.signInWithRedirect(provider);
-            return;
-          } catch (e2) {}
-        }
         if (err && err.code === 'auth/unauthorized-domain') {
-          errBox.textContent = '目前網域尚未加入 Firebase 授權名單。部署到 Cloudflare Pages 後，請到 Firebase Console → Authentication → Settings → Authorized domains 加入你的網址（目前可先點下方「略過登入」預覽）。';
+          errBox.textContent = '目前網域尚未加入 Firebase 授權名單。請到 Firebase Console → Authentication → Settings → Authorized domains 新增目前網址。';
+        } else if (err && err.code === 'auth/popup-blocked') {
+          errBox.textContent = '登入彈出視窗被 Safari 阻擋了。請到 iPhone「設定 → Safari」暫時關閉「阻擋彈出式視窗」，或再點一次按鈕並選擇「允許」。';
         } else if (err && err.code === 'auth/popup-closed-by-user') {
           errBox.textContent = '已取消 Google 登入視窗。';
         } else {
-          errBox.textContent = `登入遇到問題（${err?.code || 'unknown'}）。如果目前在預覽視窗中，請先部署成網址或點下方「略過登入」體驗。`;
+          errBox.textContent = `登入遇到問題（${err?.code || 'unknown'}）。請改用 Safari 開啟再試一次，或先點下方「略過登入」。`;
         }
         errBox.classList.remove('hidden');
       }
@@ -2478,6 +2597,349 @@
       lucide.createIcons();
     }
 
+    // ==================== SHARE CODE PACKS (6-DIGIT CLOUD + LOCAL) ====================
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`已複製分享碼：${text}`)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`已複製分享碼：${text}`);
+      } catch (e) {
+        showToast(`分享碼：${text}`);
+      }
+    }
+
+    function getLocalSharedPacks() {
+      try {
+        return JSON.parse(localStorage.getItem('vocabgo_shared_packs_v1') || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveLocalSharedPack(pack) {
+      try {
+        const all = getLocalSharedPacks();
+        all[pack.code] = pack;
+        localStorage.setItem('vocabgo_shared_packs_v1', JSON.stringify(all));
+      } catch (e) {}
+    }
+
+    function switchShareTab(mode) {
+      const tabCreate = document.getElementById('share-tab-create');
+      const tabImport = document.getElementById('share-tab-import');
+      const panelCreate = document.getElementById('share-panel-create');
+      const panelImport = document.getElementById('share-panel-import');
+      const isCreate = mode === 'create';
+      panelCreate.classList.toggle('hidden', !isCreate);
+      panelImport.classList.toggle('hidden', isCreate);
+      tabCreate.classList.toggle('bg-white', isCreate);
+      tabCreate.classList.toggle('dark:bg-stonewall-900', isCreate);
+      tabCreate.classList.toggle('shadow-gallery', isCreate);
+      tabCreate.classList.toggle('text-forest-700', isCreate);
+      tabCreate.classList.toggle('dark:text-forest-300', isCreate);
+      tabImport.classList.toggle('bg-white', !isCreate);
+      tabImport.classList.toggle('dark:bg-stonewall-900', !isCreate);
+      tabImport.classList.toggle('shadow-gallery', !isCreate);
+      tabImport.classList.toggle('text-forest-700', !isCreate);
+      tabImport.classList.toggle('dark:text-forest-300', !isCreate);
+    }
+
+    function openShareModal() {
+      state.shareSelectedIds = new Set();
+      state.shareCatFilter = state.selectedCat || 'all';
+      state.loadedSharedPack = null;
+
+      const catSel = document.getElementById('share-cat-filter');
+      catSel.innerHTML = `<option value="all">全部分類 (${state.words.length})</option>` +
+        state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${state.words.filter(w => w.categoryId === c.id).length})</option>`).join('');
+      catSel.value = state.shareCatFilter;
+
+      const defaultTitle = state.shareCatFilter !== 'all' ? getCategoryById(state.shareCatFilter).name : '精選單字包';
+      document.getElementById('share-pack-title').value = defaultTitle;
+      document.getElementById('share-result-box').classList.add('hidden');
+      document.getElementById('share-code-input').value = '';
+      document.getElementById('share-lookup-status').classList.add('hidden');
+      document.getElementById('share-import-preview').classList.add('hidden');
+
+      switchShareTab('create');
+      renderSharePicker();
+      renderRecentShareCodes();
+      document.getElementById('modal-share').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function getSharePickerWords() {
+      return state.words.filter(w => state.shareCatFilter === 'all' || w.categoryId === state.shareCatFilter);
+    }
+
+    function renderSharePicker() {
+      const list = getSharePickerWords();
+      const wrap = document.getElementById('share-word-picker');
+      document.getElementById('share-selected-count').textContent = state.shareSelectedIds.size;
+
+      if (list.length === 0) {
+        wrap.innerHTML = '<div class="text-xs text-stonewall-500 text-center py-6">此分類目前沒有單字</div>';
+        return;
+      }
+
+      wrap.innerHTML = list.map(w => {
+        const checked = state.shareSelectedIds.has(w.id);
+        return `
+          <label class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border ${checked ? 'border-forest-600 bg-forest-50/70 dark:bg-forest-900/30' : 'border-stonewall-200 dark:border-stonewall-800 bg-stonewall-50/50 dark:bg-stonewall-800/40'} cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" data-wid="${escapeHtml(w.id)}" class="share-word-cb w-4 h-4 accent-forest-600 shrink-0" ${checked ? 'checked' : ''} />
+              <span class="font-serif font-semibold text-sm text-stonewall-900 dark:text-stonewall-50 shrink-0">${escapeHtml(w.word)}</span>
+              <span class="text-xs text-stonewall-500 truncate">${escapeHtml(w.meaning)}</span>
+            </div>
+            ${w.pos ? `<span class="text-[11px] text-stonewall-400 shrink-0">${escapeHtml(w.pos)}</span>` : ''}
+          </label>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('.share-word-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const id = cb.dataset.wid;
+          if (cb.checked) state.shareSelectedIds.add(id);
+          else state.shareSelectedIds.delete(id);
+          renderSharePicker();
+        });
+      });
+    }
+
+    function renderRecentShareCodes() {
+      const all = Object.values(getLocalSharedPacks()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
+      const wrap = document.getElementById('share-recent-wrap');
+      const listEl = document.getElementById('share-recent-list');
+      if (all.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      listEl.innerHTML = all.map(p => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stonewall-50 dark:bg-stonewall-800/70 border border-stonewall-200 dark:border-stonewall-700 text-xs">
+          <div class="min-w-0">
+            <span class="font-mono font-bold text-forest-700 dark:text-forest-300 tracking-wider mr-2">${escapeHtml(p.code)}</span>
+            <span class="font-medium text-stonewall-800 dark:text-stonewall-200">${escapeHtml(p.title)}</span>
+            <span class="text-stonewall-500 ml-1">(${(p.words || []).length} 字)</span>
+          </div>
+          <button type="button" data-copy-code="${escapeHtml(p.code)}" class="recent-copy-btn px-2 py-1 rounded-lg bg-white dark:bg-stonewall-900 border border-stonewall-300 dark:border-stonewall-700 hover:border-forest-600 text-[11px] font-medium shrink-0">複製</button>
+        </div>
+      `).join('');
+      listEl.querySelectorAll('.recent-copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyTextToClipboard(btn.dataset.copyCode));
+      });
+    }
+
+    async function generateShareCode() {
+      const selectedWords = state.words.filter(w => state.shareSelectedIds.has(w.id));
+      if (selectedWords.length === 0) {
+        showToast('請至少勾選 1 個要分享的單字');
+        return;
+      }
+
+      const btn = document.getElementById('btn-generate-code');
+      btn.disabled = true;
+      btn.textContent = '正在產生分享碼...';
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const title = document.getElementById('share-pack-title').value.trim() || '精選單字包';
+      const creatorName = (state.user && state.user.name) ? state.user.name : 'VocabGo 使用者';
+      const pack = {
+        code,
+        title,
+        creatorName,
+        createdAt: Date.now(),
+        words: selectedWords.map(w => ({
+          word: w.word,
+          phonetic: w.phonetic || '',
+          pos: w.pos || '',
+          collocation: w.collocation || '',
+          meaning: w.meaning || '',
+          example: w.example || '',
+          exampleZh: w.exampleZh || ''
+        }))
+      };
+
+      saveLocalSharedPack(pack);
+      let cloudOk = false;
+      let cloudErr = '';
+
+      if (fbDb && state.user && state.user.mode === 'firebase') {
+        try {
+          await fbDb.collection('shared_packs').doc(code).set(pack);
+          cloudOk = true;
+        } catch (err) {
+          cloudErr = err?.code || 'error';
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = '產生 6 位數分享碼';
+
+      document.getElementById('share-generated-code').textContent = code;
+      const noteEl = document.getElementById('share-result-note');
+      if (cloudOk) {
+        noteEl.textContent = `已上傳至雲端，包含 ${pack.words.length} 個單字，任何人在 VocabGo 輸入這組代碼都能匯入。`;
+      } else if (cloudErr === 'permission-denied') {
+        noteEl.textContent = '已於本機建立；若要讓其他人的手機也能輸入代碼，請在 Firebase Firestore 規則加入 shared_packs 權限。';
+      } else {
+        noteEl.textContent = '目前為本機預覽模式（登入 Google 並設定 Firestore 規則後即可跨裝置分享給朋友）。';
+      }
+      document.getElementById('share-result-box').classList.remove('hidden');
+      renderRecentShareCodes();
+      lucide.createIcons();
+    }
+
+    async function lookupShareCode() {
+      const code = document.getElementById('share-code-input').value.trim().replace(/\D/g, '');
+      const statusEl = document.getElementById('share-lookup-status');
+      const previewEl = document.getElementById('share-import-preview');
+      statusEl.classList.add('hidden');
+      previewEl.classList.add('hidden');
+
+      if (code.length < 5 || code.length > 6) {
+        statusEl.textContent = '請輸入完整的 6 位數字分享碼。';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btn-lookup-code');
+      btn.disabled = true;
+      btn.textContent = '查詢中...';
+
+      let pack = null;
+      if (fbDb) {
+        try {
+          const snap = await fbDb.collection('shared_packs').doc(code).get();
+          if (snap.exists) pack = snap.data();
+        } catch (e) {}
+      }
+      if (!pack) {
+        const localAll = getLocalSharedPacks();
+        if (localAll[code]) pack = localAll[code];
+      }
+
+      btn.disabled = false;
+      btn.textContent = '查詢';
+
+      if (!pack || !Array.isArray(pack.words) || pack.words.length === 0) {
+        statusEl.textContent = `找不到代碼「${code}」對應的單字包，請確認數字是否輸入正確。`;
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      state.loadedSharedPack = {
+        ...pack,
+        words: pack.words.map(w => ({ ...w, selected: true }))
+      };
+      renderLoadedSharedPack();
+    }
+
+    function renderLoadedSharedPack() {
+      const pack = state.loadedSharedPack;
+      if (!pack) return;
+      document.getElementById('import-pack-title').textContent = pack.title || '分享單字包';
+      document.getElementById('import-pack-meta').textContent = `代碼 ${pack.code}・由 ${pack.creatorName || '朋友'} 分享`;
+      document.getElementById('import-pack-count').textContent = `${pack.words.length} 個單字`;
+
+      const catSel = document.getElementById('import-pack-cat');
+      catSel.innerHTML = `<option value="__new__">建立新分類：「${escapeHtml(pack.title || '分享單字包')}」</option>` +
+        state.categories.map(c => `<option value="${escapeHtml(c.id)}">加入現有分類：${escapeHtml(c.name)}</option>`).join('');
+
+      const listEl = document.getElementById('import-pack-words');
+      listEl.innerHTML = pack.words.map((w, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-stonewall-50 dark:bg-stonewall-800/60 border border-stonewall-200 dark:border-stonewall-700">
+          <label class="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1">
+            <input type="checkbox" data-idx="${idx}" class="import-pack-cb w-4 h-4 accent-forest-600 shrink-0" ${w.selected ? 'checked' : ''} />
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-serif font-semibold text-sm">${escapeHtml(w.word)}</span>
+                <span class="text-[11px] font-mono text-stonewall-500">${escapeHtml(w.phonetic || '')}</span>
+              </div>
+              <div class="text-xs text-forest-700 dark:text-forest-300 truncate">${escapeHtml(w.meaning)}</div>
+            </div>
+          </label>
+          <button type="button" data-speak="${escapeHtml(w.word)}" class="pack-speak-btn p-1.5 rounded-lg text-forest-600 dark:text-forest-300 hover:bg-forest-50 shrink-0">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('.import-pack-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.loadedSharedPack.words[Number(cb.dataset.idx)].selected = cb.checked;
+        });
+      });
+      listEl.querySelectorAll('.pack-speak-btn').forEach(btn => {
+        btn.addEventListener('click', () => speakText(btn.dataset.speak));
+      });
+
+      document.getElementById('share-import-preview').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function confirmImportSharedPack() {
+      const pack = state.loadedSharedPack;
+      if (!pack) return;
+      const toAdd = pack.words.filter(w => w.selected);
+      if (toAdd.length === 0) {
+        showToast('請至少勾選 1 個單字');
+        return;
+      }
+
+      let targetCatId = document.getElementById('import-pack-cat').value;
+      if (targetCatId === '__new__') {
+        const packName = pack.title || `單字包 ${pack.code}`;
+        const existing = state.categories.find(c => c.name === packName);
+        if (existing) targetCatId = existing.id;
+        else {
+          const newCat = { id: 'cat-' + Date.now(), name: packName };
+          state.categories.push(newCat);
+          targetCatId = newCat.id;
+        }
+      }
+
+      let added = 0;
+      toAdd.forEach((w, i) => {
+        if (!state.words.some(x => x.word.toLowerCase() === w.word.toLowerCase() && x.categoryId === targetCatId)) {
+          state.words.unshift({
+            id: 'w-' + Date.now() + '-' + i,
+            word: w.word,
+            phonetic: w.phonetic || '',
+            pos: w.pos || '',
+            collocation: w.collocation || '',
+            meaning: w.meaning || '',
+            example: w.example || '',
+            exampleZh: w.exampleZh || '',
+            categoryId: targetCatId,
+            starred: false,
+            mastered: false
+          });
+          added++;
+        }
+      });
+
+      state.selectedCat = targetCatId;
+      saveState();
+      document.getElementById('modal-share').classList.add('hidden');
+      switchTab('bank');
+      showToast(`已成功匯入 ${added} 個單字到「${getCategoryById(targetCatId).name}」`);
+    }
+
     // ==================== EVENT WIRING ====================
     function wireEvents() {
       document.getElementById('btn-google-login').addEventListener('click', handleGoogleLogin);
@@ -2642,6 +3104,37 @@
         }
         document.getElementById('modal-edit').classList.add('hidden');
       });
+
+      // Share Code Modal events
+      document.getElementById('btn-open-share').addEventListener('click', openShareModal);
+      document.getElementById('close-modal-share').addEventListener('click', () => document.getElementById('modal-share').classList.add('hidden'));
+      document.getElementById('share-tab-create').addEventListener('click', () => switchShareTab('create'));
+      document.getElementById('share-tab-import').addEventListener('click', () => switchShareTab('import'));
+      document.getElementById('share-cat-filter').addEventListener('change', e => {
+        state.shareCatFilter = e.target.value;
+        if (state.shareCatFilter !== 'all') {
+          document.getElementById('share-pack-title').value = getCategoryById(state.shareCatFilter).name;
+        }
+        renderSharePicker();
+      });
+      document.getElementById('btn-share-select-all').addEventListener('click', () => {
+        getSharePickerWords().forEach(w => state.shareSelectedIds.add(w.id));
+        renderSharePicker();
+      });
+      document.getElementById('btn-share-clear-all').addEventListener('click', () => {
+        state.shareSelectedIds.clear();
+        renderSharePicker();
+      });
+      document.getElementById('btn-generate-code').addEventListener('click', generateShareCode);
+      document.getElementById('btn-copy-code').addEventListener('click', () => {
+        const code = document.getElementById('share-generated-code').textContent.trim();
+        copyTextToClipboard(code);
+      });
+      document.getElementById('btn-lookup-code').addEventListener('click', lookupShareCode);
+      document.getElementById('share-code-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); lookupShareCode(); }
+      });
+      document.getElementById('btn-confirm-share-import').addEventListener('click', confirmImportSharedPack);
 
       document.getElementById('btn-manage-cats').addEventListener('click', () => { renderManageCategories(); document.getElementById('modal-cats').classList.remove('hidden'); });
       document.getElementById('close-modal-cats').addEventListener('click', () => document.getElementById('modal-cats').classList.add('hidden'));
